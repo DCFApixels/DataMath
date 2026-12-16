@@ -1,362 +1,227 @@
 #if UNITY_5_3_OR_NEWER && UNITY_EDITOR
 using DCFApixels.DataMath.DisplayAttributes;
-using System;
 using System.Reflection;
-using Unity.Collections.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEngine;
 
 namespace DCFApixels.DataMath.Unity.Editors
 {
-    //[CustomPropertyDrawer(typeof(RangeFieldAttribute), true)]
     [CustomPropertyDrawer(typeof(intray1), true)]
     [CustomPropertyDrawer(typeof(ray1), true)]
+    [CustomPropertyDrawer(typeof(intline1), true)]
+    [CustomPropertyDrawer(typeof(line1), true)]
     public class RangedValueDrawer : PropertyDrawer
     {
+        // EditorGUI.kSpacingSubLabel in Unity 6000.7.0a6, also used by MultiFloatField.
         private const float SPACING = 4f;
-        private bool _isInit = false;
-        private RangeValueDisplayMode _mode = RangeValueDisplayMode.None;
+        private static readonly GUIContent[] RayLabels = { new GUIContent("src"), new GUIContent("dir") };
+        private static readonly GUIContent[] LineLabels = { new GUIContent("a"), new GUIContent("b") };
+        private static readonly GUIContent[] FromToLabels = { new GUIContent("from"), new GUIContent("to") };
+        private static readonly GUIContent[] MinMaxLabels = { new GUIContent("min"), new GUIContent("max") };
+        private static readonly GUIContent[] NoLabels = { GUIContent.none, GUIContent.none };
+
+        private readonly int[] _ints = new int[2];
+        private readonly float[] _floats = new float[2];
+        private FieldInfo _field;
         private RangeValueDisplayModeAttribute _modeAttribute;
-        private SerializedProperty[] _elemProperties = new SerializedProperty[2];
-        private void Init(SerializedProperty property)
-        {
-            if (_isInit) { return; }
-            _modeAttribute = fieldInfo.GetCustomAttribute<RangeValueDisplayModeAttribute>();
-            if(_modeAttribute != null)
-            {
-                _mode = _modeAttribute.Mode;
-            }
-
-            _elemProperties[0] = property.FindPropertyRelative(nameof(ray1.src));
-            _elemProperties[1] = property.FindPropertyRelative(nameof(ray1.dir));
-
-            _isInit = true;
-        }
-
-        private static GUIContent _tmpLabel;
-        protected static GUIContent TmpLabel
+        private RangeValueDisplayMode Mode
         {
             get
             {
-                if (_tmpLabel == null) { _tmpLabel = new GUIContent(); }
-                return _tmpLabel;
+                if (_field != fieldInfo)
+                {
+                    _field = fieldInfo;
+                    _modeAttribute = _field?.GetCustomAttribute<RangeValueDisplayModeAttribute>();
+                }
+                return _modeAttribute?.Mode ?? RangeValueDisplayMode.None;
             }
         }
-        private GUIContent GetTempLabel(string text, string tooltip = "")
-        {
-            var result = TmpLabel;
-            result.text = text;
-            result.tooltip = tooltip;
-            return result;
-        }
 
+        protected static GUIContent TmpLabel { get; } = new GUIContent();
         protected float Line => EditorGUIUtility.singleLineHeight;
         protected float Space => EditorGUIUtility.standardVerticalSpacing;
 
-        private SerializedProperty SrcProp { get { return _elemProperties[0]; } }
-        private SerializedProperty DirProp { get { return _elemProperties[1]; } }
+        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
+        {
+            float height = EditorGUI.GetPropertyHeight(SerializedPropertyType.Vector2, label);
+            if (Mode == RangeValueDisplayMode.Clamped && !EditorGUIUtility.wideMode)
+                height += Line + Space;
+            return height;
+        }
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            Init(property);
-
-            float defaultlabelWidth = EditorGUIUtility.labelWidth;
-
-            Rect labelRect = position;
-            labelRect.width = defaultlabelWidth;
-
-            Rect fieldRect = position;
-            fieldRect.xMin = labelRect.xMax;
-
-            if (string.IsNullOrEmpty(label.tooltip) && position.Contains(Event.current.mousePosition))
+            // Array elements can share a drawer. Resolve children on the current property each time.
+            using var first = property.FindPropertyRelative(nameof(ray1.src)) ?? property.FindPropertyRelative(nameof(line1.a));
+            bool storesDirection = first != null && first.name == nameof(ray1.src);
+            using var second = property.FindPropertyRelative(storesDirection ? nameof(ray1.dir) : nameof(line1.b));
+            if (first == null || second == null)
             {
-                string minmaxTooltip;
-                switch (SrcProp.propertyType)
+                EditorGUI.LabelField(position, label, new GUIContent("Unsupported range storage."));
+                return;
+            }
+
+            using var scope = new EditorGUI.PropertyScope(position, label, property);
+            label = scope.content;
+            if (string.IsNullOrEmpty(label.tooltip) && !property.hasMultipleDifferentValues &&
+                position.Contains(Event.current.mousePosition))
+            {
+                TmpLabel.text = label.text;
+                TmpLabel.image = label.image;
+                TmpLabel.tooltip = GetTooltip(first, second, storesDirection);
+                label = TmpLabel;
+            }
+
+            var mode = Mode;
+            if (mode == RangeValueDisplayMode.None || (mode == RangeValueDisplayMode.FromTo && !storesDirection))
+            {
+                var labels = mode == RangeValueDisplayMode.FromTo ? FromToLabels : storesDirection ? RayLabels : LineLabels;
+                EditorGUI.MultiPropertyField(position, labels, first, label);
+                return;
+            }
+
+            Rect field = DrawPrefix(position, label);
+            using var indent = new EditorGUI.IndentLevelScope(-EditorGUI.indentLevel);
+            // A computed endpoint depends on both stored values, which may differ per target.
+            using var disabled = new EditorGUI.DisabledScope(property.hasMultipleDifferentValues);
+            if (first.propertyType == SerializedPropertyType.Integer)
+                DrawIntRange(field, first, second, storesDirection, mode);
+            else
+                DrawFloatRange(field, first, second, storesDirection, mode);
+        }
+
+        private static string GetTooltip(SerializedProperty first, SerializedProperty second, bool storesDirection)
+        {
+            if (first.propertyType == SerializedPropertyType.Integer)
+                return storesDirection
+                    ? new intray1(first.intValue, second.intValue).ToString()
+                    : new intline1(first.intValue, second.intValue).ToString();
+
+            return storesDirection
+                ? new ray1(first.floatValue, second.floatValue).ToString()
+                : new line1(first.floatValue, second.floatValue).ToString();
+        }
+
+        private Rect DrawPrefix(Rect position, GUIContent label)
+        {
+            position.height = Line;
+            float height = EditorGUI.GetPropertyHeight(SerializedPropertyType.Vector2, label);
+            if (height <= Line)
+                return EditorGUI.PrefixLabel(position, label);
+
+            EditorGUI.LabelField(position, label);
+            position.y += height - Line;
+            using (new EditorGUI.IndentLevelScope())
+                return EditorGUI.IndentedRect(position);
+        }
+
+        private void DrawIntRange(Rect field, SerializedProperty first, SerializedProperty second,
+            bool storesDirection, RangeValueDisplayMode mode)
+        {
+            int from = first.intValue;
+            int to = storesDirection ? from + second.intValue : second.intValue;
+            bool reversed = mode != RangeValueDisplayMode.FromTo && from > to;
+            _ints[0] = reversed ? to : from;
+            _ints[1] = reversed ? from : to;
+
+            using var change = new EditorGUI.ChangeCheckScope();
+            if (mode == RangeValueDisplayMode.Clamped && _modeAttribute is ClampedRangeAttribute limits)
+            {
+                int min = Mathf.CeilToInt(limits.Min);
+                int max = Mathf.FloorToInt(limits.Max);
+                if (min > max)
                 {
-                    case SerializedPropertyType.Integer:
-                        minmaxTooltip = new intray1(SrcProp.intValue, DirProp.intValue).ToString();
-                        break;
-                    case SerializedPropertyType.Float:
-                        minmaxTooltip = new ray1(SrcProp.floatValue, DirProp.floatValue).ToString();
-                        break;
-                    default:
-                        minmaxTooltip = "error";
-                        break;
+                    EditorGUI.LabelField(field, "No integers within range.");
+                    return;
                 }
-                label.tooltip = minmaxTooltip;
-            }
-
-            EditorGUI.LabelField(labelRect, label);
-
-            EditorGUI.BeginChangeCheck();
-            switch (_mode)
-            {
-                case RangeValueDisplayMode.Clamped:
-                    DrawClampedRangeField(fieldRect, property, UnsafeUtility.As<RangeValueDisplayModeAttribute, ClampedRangeAttribute>(ref _modeAttribute), SrcProp, DirProp);
-                    break;
-                case RangeValueDisplayMode.MinMax:
-                    DrawMinMaxField(fieldRect, property, UnsafeUtility.As<RangeValueDisplayModeAttribute, MinMaxRangeAttribute>(ref _modeAttribute), SrcProp, DirProp);
-                    break;
-                case RangeValueDisplayMode.FromTo:
-                    DrawFromToField(fieldRect, property, UnsafeUtility.As<RangeValueDisplayModeAttribute, FromToRangeAttribute>(ref _modeAttribute), SrcProp, DirProp);
-                    break;
-                default:
-                    DrawDefaultField(fieldRect, SrcProp, DirProp);
-                    break;
-            }
-            if (EditorGUI.EndChangeCheck())
-            {
-                property.serializedObject.ApplyModifiedProperties();
-            }
-
-            EditorGUIUtility.labelWidth = defaultlabelWidth;
-        }
-
-        private void DrawDefaultField(Rect fieldRect, SerializedProperty xProp, SerializedProperty lengthProp)
-        {
-            using (new IndentLevelScope(0))
-            {
-                float width = fieldRect.width / 2f - SPACING / 2f;
-
-                Rect minRect = fieldRect;
-                minRect.width = width;
-                minRect.x = fieldRect.xMin;
-
-                Rect maxRect = fieldRect;
-                maxRect.width = width;
-                maxRect.x = minRect.xMax + SPACING;
-
-                EditorGUIUtility.labelWidth = 24f;
-                EditorGUI.PropertyField(minRect, xProp, GetTempLabel("src", nameof(ray1.src)));
-                EditorGUIUtility.labelWidth = 24f;
-                EditorGUI.PropertyField(maxRect, lengthProp, GetTempLabel("dir", nameof(ray1.dir)));
-            }
-        }
-        private void DrawClampedRangeField(Rect fieldRect, SerializedProperty property, ClampedRangeAttribute attribute, SerializedProperty srcProp, SerializedProperty dirProp)
-        {
-            using (new IndentLevelScope(0))
-            {
-                float rightFieldWidth = 24f;
-                float verticalSpacing = Space;
-
-                //if (fieldRect.width <= rightFieldWidth * 4.5f)
-                //if (fieldRect.width <= rightFieldWidth * 4.5f)
-                //{
-                //    rightFieldWidth = 0;
-                //    verticalSpacing = 0;
-                //}
-
-                Rect leftFieldRect = fieldRect;
-                leftFieldRect.xMax -= rightFieldWidth * 2f + verticalSpacing * 2f;
-
-                Rect rightFieldRect1 = fieldRect;
-                rightFieldRect1.x = leftFieldRect.xMax + verticalSpacing;
-                rightFieldRect1.width = rightFieldWidth;
-
-                Rect rightFieldRect2 = rightFieldRect1;
-                rightFieldRect2.x = rightFieldRect1.xMax + verticalSpacing;
-
-                switch (srcProp.propertyType)
+                float low = _ints[0], high = _ints[1];
+                using (var slider = new EditorGUI.ChangeCheckScope())
                 {
-                    case SerializedPropertyType.Integer:
-                        {
-                            int from = srcProp.intValue;
-                            int to = dirProp.intValue + from;
-
-                            MinMaxSliderInt(leftFieldRect, ref from, ref to, (int)attribute.Min, (int)attribute.Max);
-
-                            from = EditorGUI.IntField(rightFieldRect1, from);
-                            to = EditorGUI.IntField(rightFieldRect2, to);
-                            to = Mathf.Max(from, to);
-
-                            srcProp.intValue = from;
-                            dirProp.intValue = to - from;
-                        }
-                        break;
-                    case SerializedPropertyType.Float:
-                        {
-                            float from = srcProp.floatValue;
-                            float to = dirProp.floatValue + from;
-
-                            EditorGUI.MinMaxSlider(leftFieldRect, ref from, ref to, attribute.Min, attribute.Max);
-
-                            from = EditorGUI.FloatField(rightFieldRect1, from);
-                            to = EditorGUI.FloatField(rightFieldRect2, to);
-                            to = Mathf.Max(from, to);
-
-                            srcProp.floatValue = from;
-                            dirProp.floatValue = to - from;
-                        }
-                        break;
-                    default:
-                        GUI.Label(fieldRect, "error");
-                        break;
+                    EditorGUI.MinMaxSlider(SliderRect(ref field), ref low, ref high, min, max);
+                    if (slider.changed)
+                    {
+                        _ints[0] = Mathf.RoundToInt(low);
+                        _ints[1] = Mathf.RoundToInt(high);
+                    }
                 }
-                ;
+                EditorGUI.MultiIntField(field, NoLabels, _ints);
+                _ints[0] = Mathf.Clamp(_ints[0], min, max);
+                _ints[1] = Mathf.Clamp(_ints[1], _ints[0], max);
             }
-        }
-        private void DrawFromToField(Rect fieldRect, SerializedProperty property, FromToRangeAttribute attribute, SerializedProperty srcProp, SerializedProperty dirProp)
-        {
-            using (new IndentLevelScope(0))
+            else
             {
-                float width = fieldRect.width / 2f - SPACING / 2f;
-
-                Rect minRect = fieldRect;
-                minRect.width = width;
-                minRect.x = fieldRect.xMin;
-
-                Rect maxRect = fieldRect;
-                maxRect.width = width;
-                maxRect.x = minRect.xMax + SPACING;
-
-                EditorGUIUtility.labelWidth = 24f;
-                EditorGUI.indentLevel = 0;
-
-                switch (srcProp.propertyType)
-                {
-                    case SerializedPropertyType.Integer:
-                        {
-                            int from = srcProp.intValue;
-                            int to = dirProp.intValue + from;
-
-                            from = EditorGUI.IntField(minRect, "from", from);
-                            to = EditorGUI.IntField(maxRect, "to", to);
-
-                            srcProp.intValue = from;
-                            dirProp.intValue = to - from;
-                        }
-                        break;
-                    case SerializedPropertyType.Float:
-                        {
-                            float from = srcProp.floatValue;
-                            float to = dirProp.floatValue + from;
-
-                            from = EditorGUI.FloatField(minRect, "from", from);
-                            to = EditorGUI.FloatField(maxRect, "to", to);
-
-                            srcProp.floatValue = from;
-                            dirProp.floatValue = to - from;
-                        }
-                        break;
-                    default:
-                        GUI.Label(fieldRect, "error");
-                        break;
-                }
+                var labels = DrawDirection(ref field, mode, ref reversed);
+                EditorGUI.MultiIntField(field, labels, _ints);
             }
+
+            if (!change.changed) return;
+            from = reversed ? _ints[1] : _ints[0];
+            to = reversed ? _ints[0] : _ints[1];
+            first.intValue = from;
+            second.intValue = storesDirection ? to - from : to;
         }
-        private void DrawMinMaxField(Rect fieldRect, SerializedProperty property, MinMaxRangeAttribute attribute, SerializedProperty srcProp, SerializedProperty dirProp)
+
+        private void DrawFloatRange(Rect field, SerializedProperty first, SerializedProperty second,
+            bool storesDirection, RangeValueDisplayMode mode)
         {
-            using (new IndentLevelScope(0))
+            float from = first.floatValue;
+            float to = storesDirection ? from + second.floatValue : second.floatValue;
+            bool reversed = mode != RangeValueDisplayMode.FromTo && from > to;
+            _floats[0] = reversed ? to : from;
+            _floats[1] = reversed ? from : to;
+
+            using var change = new EditorGUI.ChangeCheckScope();
+            if (mode == RangeValueDisplayMode.Clamped && _modeAttribute is ClampedRangeAttribute limits)
             {
-                const float SignButtonWidth = 18f;
-                Rect signButtonRect = fieldRect;
-                signButtonRect.width = SignButtonWidth;
-                fieldRect.xMin += SignButtonWidth;
-
-                float width = fieldRect.width / 2f - SPACING / 2f;
-
-                Rect minRect = fieldRect;
-                minRect.width = width;
-                minRect.x = fieldRect.xMin;
-
-                Rect maxRect = fieldRect;
-                maxRect.width = width;
-                maxRect.x = minRect.xMax + SPACING;
-
-                EditorGUIUtility.labelWidth = 24f;
-                EditorGUI.indentLevel = 0;
-
-                switch (srcProp.propertyType)
-                {
-                    case SerializedPropertyType.Integer:
-                        {
-                            int from = srcProp.intValue;
-                            int dir = dirProp.intValue;
-                            if (GUI.Button(signButtonRect, DM.IsPositive(dir) ? "+" : "-"))
-                            {
-                                EditorGUI.FocusTextInControl(null);
-                                from = dir + from;
-                                dir = -dir;
-                            }
-                            var to = dir + from;
-
-                            if(from <= to)
-                            {
-                                from = EditorGUI.IntField(minRect, "min", from);
-                                to = EditorGUI.IntField(maxRect, "max", to);
-                            }
-                            else
-                            {
-                                from = EditorGUI.IntField(maxRect, "max", from);
-                                to = EditorGUI.IntField(minRect, "min", to);
-                            }
-
-                            srcProp.intValue = from;
-                            dirProp.intValue = to - from;
-                        }
-                        break;
-                    case SerializedPropertyType.Float:
-                        {
-                            float from = srcProp.floatValue;
-                            float dir = dirProp.floatValue;
-                            if(GUI.Button(signButtonRect, DM.IsPositive(dir) ? "+" : "-"))
-                            {
-                                EditorGUI.FocusTextInControl(null);
-                                from = dir + from;
-                                dir = -dir;
-                            }
-                            var to = dir + from;
-
-                            if (from <= to)
-                            {
-                                from = EditorGUI.FloatField(minRect, "min", from);
-                                to = EditorGUI.FloatField(maxRect, "max", to);
-                            }
-                            else
-                            {
-                                from = EditorGUI.FloatField(maxRect, "max", from);
-                                to = EditorGUI.FloatField(minRect, "min", to);
-                            }
-
-                            srcProp.floatValue = from;
-                            dirProp.floatValue = to - from;
-                        }
-                        break;
-                    default:
-                        GUI.Label(fieldRect, "error");
-                        break;
-                }
+                EditorGUI.MinMaxSlider(SliderRect(ref field), ref _floats[0], ref _floats[1], limits.Min, limits.Max);
+                EditorGUI.MultiFloatField(field, NoLabels, _floats);
+                _floats[0] = Mathf.Clamp(_floats[0], limits.Min, limits.Max);
+                _floats[1] = Mathf.Clamp(_floats[1], _floats[0], limits.Max);
             }
-        }
-
-        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
-        {
-            return EditorGUIUtility.singleLineHeight;
-        }
-
-
-        #region Utils
-        private static void MinMaxSliderInt(Rect position, ref int minValue, ref int maxValue, float minLimit, float maxLimit)
-        {
-            float minValueFloat = minValue;
-            float maxValueFloat = maxValue;
-            EditorGUI.MinMaxSlider(position, ref minValueFloat, ref maxValueFloat, minLimit, maxLimit);
-            minValue = Mathf.RoundToInt(minValueFloat);
-            maxValue = Mathf.RoundToInt(maxValueFloat);
-        }
-        private struct IndentLevelScope : IDisposable
-        {
-            private int value;
-            public IndentLevelScope(int indentLevel)
+            else
             {
-                value = EditorGUI.indentLevel;
-                EditorGUI.indentLevel = indentLevel;
+                var labels = DrawDirection(ref field, mode, ref reversed);
+                EditorGUI.MultiFloatField(field, labels, _floats);
             }
-            public static IndentLevelScope Decrement() { return new IndentLevelScope(EditorGUI.indentLevel - 1); }
-            public void End() { EditorGUI.indentLevel = value; }
-            void IDisposable.Dispose() { End(); }
+
+            if (!change.changed) return;
+            from = reversed ? _floats[1] : _floats[0];
+            to = reversed ? _floats[0] : _floats[1];
+            first.floatValue = from;
+            second.floatValue = storesDirection ? to - from : to;
         }
-        #endregion
+
+        private Rect SliderRect(ref Rect field)
+        {
+            Rect slider = field;
+            if (EditorGUIUtility.wideMode)
+            {
+                float width = Mathf.Min(EditorGUIUtility.fieldWidth, (field.width - 2 * SPACING) / 3);
+                slider.xMax -= 2 * (width + SPACING);
+                field.xMin = slider.xMax + SPACING;
+            }
+            else
+            {
+                field.y += Line + Space;
+            }
+            return slider;
+        }
+
+        private GUIContent[] DrawDirection(ref Rect field, RangeValueDisplayMode mode, ref bool reversed)
+        {
+            if (mode != RangeValueDisplayMode.MinMax) return FromToLabels;
+
+            Rect button = field;
+            button.width = Line;
+            field.xMin = button.xMax + SPACING;
+            if (GUI.Button(button, reversed ? "-" : "+", EditorStyles.miniButton))
+            {
+                EditorGUI.FocusTextInControl(null);
+                reversed = !reversed;
+                GUI.changed = true;
+            }
+            return MinMaxLabels;
+        }
     }
 }
 #endif
