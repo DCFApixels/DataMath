@@ -211,6 +211,15 @@ namespace DCFApixels.DataMath
     }
     #endregion
 
+    /// <summary>Projects a unit direction onto the requested axes. Missing axes contribute zero.</summary>
+    public static class AADirectionExt
+    {
+        public static int ToInt1(this AADirection self) { return new int2(self).x; }
+        public static int2 ToInt2(this AADirection self) { return new int2(self); }
+        public static int3 ToInt3(this AADirection self) { return new int3(self); }
+        public static int4 ToInt4(this AADirection self) { return new int4(self); }
+    }
+
     public static partial class DM
     {
         private static object _cacheLock = new object();
