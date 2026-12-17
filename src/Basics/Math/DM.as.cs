@@ -47,27 +47,11 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double AsDoubleFraction(int a) { unchecked { return AsDoubleFraction((uint)a); } }
         [IN(LINE)] public static float AsFloatFraction(uint a) { unchecked { return InternalBits.Q32ToFloat(a); } }
         [IN(LINE)]
-        public static double AsDoubleFraction(uint a)
-        {
-            unchecked
-            {
-                UInt2ULongUnion u = default;
-                u.uint2Value.x = a;
-                return InternalBits.Q64ToDouble(u.ulongValue);
-            }
-        }
+        public static double AsDoubleFraction(uint a) { return InternalBits.Q64ToDouble((ulong)a << 32); }
         [IN(LINE)] public static float AsFloatFraction(long a) { unchecked { return AsFloatFraction((ulong)a); } }
         [IN(LINE)] public static double AsDoubleFraction(long a) { unchecked { return AsDoubleFraction((ulong)a); } }
         [IN(LINE)]
-        public static float AsFloatFraction(ulong a)
-        {
-            unchecked
-            {
-                UInt2ULongUnion u = default;
-                u.ulongValue = a;
-                return InternalBits.Q32ToFloat(u.uint2Value.x);
-            }
-        }
+        public static float AsFloatFraction(ulong a) { return InternalBits.Q32ToFloat((uint)(a >> 32)); }
         [IN(LINE)] public static double AsDoubleFraction(ulong a) { unchecked { return InternalBits.Q64ToDouble(a); } }
     }
 }

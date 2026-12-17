@@ -69,10 +69,10 @@ namespace DCFApixels.DataMath
         public float a;
 
         #region Properties
-        public float w { [IN(LINE)] get { return h; } [IN(LINE)] set { h = value; } }
-        public float z { [IN(LINE)] get { return s; } [IN(LINE)] set { s = value; } }
-        public float y { [IN(LINE)] get { return v; } [IN(LINE)] set { v = value; } }
-        public float x { [IN(LINE)] get { return a; } [IN(LINE)] set { a = value; } }
+        public float x { [IN(LINE)] get { return h; } [IN(LINE)] set { h = value; } }
+        public float y { [IN(LINE)] get { return s; } [IN(LINE)] set { s = value; } }
+        public float z { [IN(LINE)] get { return v; } [IN(LINE)] set { v = value; } }
+        public float w { [IN(LINE)] get { return a; } [IN(LINE)] set { a = value; } }
         [EditorBrowsable(EditorBrowsableState.Never)] float IColorHSV.h { [IN(LINE)] get { return h; } [IN(LINE)] set { h = value; } }
         [EditorBrowsable(EditorBrowsableState.Never)] float IColorHSV.s { [IN(LINE)] get { return s; } [IN(LINE)] set { s = value; } }
         [EditorBrowsable(EditorBrowsableState.Never)] float IColorHSV.v { [IN(LINE)] get { return v; } [IN(LINE)] set { v = value; } }
@@ -84,14 +84,14 @@ namespace DCFApixels.DataMath
             get
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (colorhsv* array = &this) { return ((float*)array)[index]; }
             }
             set
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (float* array = &h) { array[index] = value; }
             }
@@ -103,6 +103,12 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Constructors
+        [IN(LINE)]
+        public colorhsv(ReadOnlySpan<float> values)
+        {
+            if (values.Length < Count) Throw.ArgumentOutOfRange(nameof(values));
+            h = values[0]; s = values[1]; v = values[2]; a = values[3];
+        }
         [IN(LINE)] public colorhsv(colorhsv v) { this = v; }
         [IN(LINE)]
         public colorhsv(float h, float s, float v)
@@ -174,9 +180,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static colorhsv operator %(float a, colorhsv b) => new colorhsv(a % b.h, a % b.s, a % b.v, a % b.a);
         [IN(LINE)]
-        public static colorhsv operator %(colorhsv a, float4 b) => new colorhsv(a.h % b.z, a.s % b.y, a.v % b.z, a.a % b.w);
+        public static colorhsv operator %(colorhsv a, float4 b) => new colorhsv(a.h % b.x, a.s % b.y, a.v % b.z, a.a % b.w);
         [IN(LINE)]
-        public static colorhsv operator %(float4 a, colorhsv b) => new colorhsv(a.z % b.h, a.y % b.s, a.z % b.v, a.w % b.a);
+        public static colorhsv operator %(float4 a, colorhsv b) => new colorhsv(a.x % b.h, a.y % b.s, a.z % b.v, a.w % b.a);
 
         [IN(LINE)]
         public static colorhsv operator ++(colorhsv a) => new colorhsv(++a.h, ++a.s, ++a.v, ++a.a);
@@ -197,9 +203,21 @@ namespace DCFApixels.DataMath
 
 
         #region Other
+        [IN(LINE)]
+        public void CopyTo(Span<float> destination)
+        {
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<float> destination)
+        {
+            if (destination.Length < Count) return false;
+            destination[0] = h; destination[1] = s; destination[2] = v; destination[3] = a;
+            return true;
+        }
         [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
         public override bool Equals(object o) { return o is colorhsv target && Equals(target); }
-        [IN(LINE)] public bool Equals(colorhsv a) { return h == a.h && s == a.s && v == a.v && this.a == a.a; }
+        [IN(LINE)] public bool Equals(colorhsv a) { return h.Equals(a.h) && s.Equals(a.s) && v.Equals(a.v) && this.a.Equals(a.a); }
         public override string ToString() { return $"{nameof(colorhsv)}({h}, {s}, {v}, {a})"; }
         public string ToString(string format, IFormatProvider formatProvider)
         {
@@ -214,7 +232,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<float, colorhsv> GetEnumerator() { return new VectorEnumerator<float, colorhsv>(this); }
+        public VectorEnumerator<float, colorhsv> GetEnumerator() { return new VectorEnumerator<float, colorhsv>(this); }
         VectorEnumerator<float, colorhsv> IEnumerableVector<float, colorhsv>.GetEnumerator() { return new VectorEnumerator<float, colorhsv>(this); }
         IEnumerator<float> IEnumerable<float>.GetEnumerator() { return new VectorEnumerator<float, colorhsv>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<float, colorhsv>(this); }

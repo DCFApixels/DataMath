@@ -1,105 +1,69 @@
 ﻿#if UNITY_5_3_OR_NEWER && UNITY_EDITOR
 using DCFApixels.DataMath.DisplayAttributes;
-using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
 namespace DCFApixels.DataMath.Unity.Editors
 {
     [CustomPropertyDrawer(typeof(VectorFieldAttribute))]
-    public unsafe class VectorFieldDrawer : VectorFieldDrawerBase<VectorFieldAttribute>
+    public class VectorFieldDrawer : VectorFieldDrawerBase<VectorFieldAttribute>
     {
-        protected override bool IsHideDefaultDraw
+        // EditorGUI.kSpacingSubLabel, Unity 6000.0 and 6000.7.
+        private const float Spacing = 4f;
+        private GUIContent[] _labels;
+        private GUIContent[][] _singleLabels;
+        private string[] _names;
+        private Swizzle _swizzle;
+        private int _length;
+
+        protected override bool IsHideDefaultDraw => !IsAttribute || !Attribute.IsShowDefaultDraw;
+        protected override bool IsCompound => true;
+
+        protected override void OnInit(FieldInfo fieldInfo, SerializedProperty property)
         {
-            get
+            _labels = new GUIContent[FieldCount];
+            _singleLabels = new GUIContent[FieldCount][];
+            _names = new string[FieldCount];
+            using var child = property.Copy();
+            for (int i = 0; i < FieldCount; i++)
             {
-                if (!IsAttribute) { return true; }
-                return !Attribute.IsShowDefaultDraw;
+                child.NextVisible(i == 0);
+                _names[i] = child.name;
+                _labels[i] = new GUIContent(child.displayName, child.tooltip);
+                _singleLabels[i] = new[] { _labels[i] };
             }
+            string text = Attribute?.Swizzle;
+            _length = SwizzleUtility.TryParse(text, out _swizzle) ? text.Length : 0;
         }
+
+        protected override bool DrawNativeField(Rect position, SerializedProperty property, GUIContent label)
+        {
+            if (!IsHideDefaultDraw || _length != 0) return false;
+            property.NextVisible(true);
+            EditorGUI.MultiPropertyField(position, _labels, property, label);
+            return true;
+        }
+
         protected override void DrawLine(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (Error)
+            if (_length == 0)
             {
-                EditorGUI.LabelField(position, label, "ERROR");
+                property.NextVisible(true);
+                EditorGUI.MultiPropertyField(position, _labels, property);
                 return;
             }
 
-
-            EditorGUIUtility.labelWidth = 12f;
-            EditorGUI.indentLevel = 0;
-
-
-
-            if (Attribute == null || string.IsNullOrEmpty(Attribute.Swizzle))
+            position.width = (position.width - Spacing * (_length - 1)) / _length;
+            for (int i = 0; i < _length; i++)
             {
-                position.width = position.width / FieldCount;
-                position.xMin += 3f;
-                float width = position.width;
-
-                bool x = true;
-                int depth = property.depth;
-                while (property.Next(x))
+                int index = (((int)_swizzle >> (i * 3)) & 7) - 1;
+                if ((uint)index < (uint)FieldCount)
                 {
-                    if (property.depth <= depth) { break; }
-
-                    label.text = property.displayName;
-                    label.tooltip = property.tooltip;
-                    if (property.propertyType == SerializedPropertyType.Boolean)
-                    {
-                        Color c = property.boolValue ? Color.white : Color.black;
-                        c.a = 0.1f;
-                        EditorGUI.DrawRect(position, c);
-                    }
-                    EditorGUI.PropertyField(position, property, label);
-                    position.x += width;
-                    x = false;
+                    using var component = property.FindPropertyRelative(_names[index]);
+                    EditorGUI.MultiPropertyField(position, _singleLabels[index], component);
                 }
-            }
-            else
-            {
-                int drawedCount = 0;
-                char* axiss = stackalloc char[4] { 'x', 'y', 'z', 'w' };
-                var axisIndex = -1;
-                var swizzle = Attribute.Swizzle.AsSpan();
-
-                position.width = position.width / swizzle.Length;
-                position.xMin += 3f;
-                float width = position.width;
-                Rect zeroPos = position;
-
-                bool x = true;
-                int depth = property.depth;
-                while (property.Next(x))
-                {
-                    if (property.depth <= depth) { break; }
-                    axisIndex++;
-                    var axis = axiss[axisIndex];
-
-                    for (int i = 0; i < swizzle.Length; i++)
-                    {
-                        if (swizzle[i] != axis) { continue; }
-                        position = zeroPos;
-                        position.x += width * i;
-
-                        label.text = property.displayName;
-                        label.tooltip = property.tooltip;
-                        if (property.propertyType == SerializedPropertyType.Boolean)
-                        {
-                            Color c = property.boolValue ? Color.white : Color.black;
-                            c.a = 0.1f;
-                            EditorGUI.DrawRect(position, c);
-                        }
-                        EditorGUI.PropertyField(position, property, label);
-                        drawedCount++;
-                    }
-
-                    if(drawedCount >= swizzle.Length)
-                    {
-                        break;
-                    }
-                    x = false;
-                }
+                position.x += position.width + Spacing;
             }
         }
     }

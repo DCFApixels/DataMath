@@ -33,8 +33,6 @@ namespace DCFApixels.DataMath.Blends
 
     public static class DMBlend
     {
-        private const float DIFF_OFFSET = 0.000000000001f;
-
         #region BlendMode
         public static float Blend(float a, float b, float t, BlendMode mode)
         {
@@ -180,29 +178,31 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float Darken(float a, float b, float t) { return DM.Lerp(a, DM.Min(a, b), t); }
         [IN(LINE)] public static float Lighten(float a, float b, float t) { return DM.Lerp(a, DM.Max(a, b), t); }
 
-        [IN(LINE)] public static float Dodge(float a, float b, float t) { return DM.Lerp(a, a / (1f - (b == 1f ? b + DIFF_OFFSET : b)), t); }
-        [IN(LINE)] public static float Burn(float a, float b, float t) { return DM.Lerp(a, b == 0f ? 0f : 1f - DM.Min(1f, (1f - a) / b), t); }
+        [IN(LINE)] public static float Dodge(float a, float b, float t)
+        {
+            float result = a <= 0f ? 0f : b >= 1f ? 1f : DM.Min(1f, a / (1f - b));
+            return DM.Lerp(a, result, t);
+        }
+        [IN(LINE)] public static float Burn(float a, float b, float t)
+        {
+            float result = a >= 1f ? 1f : b <= 0f ? 0f : 1f - DM.Min(1f, (1f - a) / b);
+            return DM.Lerp(a, result, t);
+        }
         [IN(LINE)] public static float LinearDodge(float a, float b, float t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float LinearBurn(float a, float b, float t) { return DM.Lerp(a, DM.Max(a + b - 1f, 0f), t); }
 
         [IN(LINE)] public static float LinearLight(float a, float b, float t) { return DM.Lerp(a, b < 0.5f ? DM.Max(a + (2f * b) - 1f, 0f) : DM.Min(a + 2f * (b - 0.5f), 1f), t); }
-        [IN(LINE)] public static float LinearLightAddSub(float a, float b, float t) { return DM.Lerp(a, b + 2f * a - 1f, t); }
+        [IN(LINE)] public static float LinearLightAddSub(float a, float b, float t) { return DM.Lerp(a, a + 2f * b - 1f, t); }
         [IN(LINE)]
         public static float VividLight(float a, float b, float t)
         {
-            float r1 = 1f - (1f - b) / (2f * a);
-            float r2 = b / (2f * (1f - a));
-            float zeroOrOne = DM.Step(0.5f, a);
-            float r = r2 * zeroOrOne + (1f - zeroOrOne) * r1;
-            return DM.Lerp(a, r, t);
+            return b < 0.5f ? Burn(a, 2f * b, t) : Dodge(a, 2f * b - 1f, t);
         }
         [IN(LINE)]
         public static float PinLight(float a, float b, float t)
         {
-            float check = DM.Step(0.5f, b);
-            float r1 = check * DM.Max(2f * (a - 0.5f), b);
-            float r = r1 + (1f - check) * DM.Min(2f * a, b);
-            return DM.Lerp(a, r, t);
+            float result = b < 0.5f ? DM.Min(a, 2f * b) : DM.Max(a, 2f * b - 1f);
+            return DM.Lerp(a, result, t);
         }
         [IN(LINE)] public static float HardMix(float a, float b, float t) { return DM.Lerp(a, DM.Step(1f - a, b), t); }
         [IN(LINE)]
@@ -235,7 +235,7 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float2 Add(float2 a, float2 b, float2 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float2 Subtract(float2 a, float2 b, float2 t) { return DM.Lerp(a, a - b, t); }
         [IN(LINE)] public static float2 Multiply(float2 a, float2 b, float2 t) { return DM.Lerp(a, a * b, t); }
-        [IN(LINE)] public static float2 Divide(float2 a, float2 b, float2 t) { return DM.Lerp(a, b == 0f ? 0f : a / b, t); }
+        [IN(LINE)] public static float2 Divide(float2 a, float2 b, float2 t) { return new float2(Divide(a.x, b.x, t.x), Divide(a.y, b.y, t.y)); }
 
         [IN(LINE)] public static float2 Screen(float2 a, float2 b, float2 t) { return DM.Lerp(a, 1f - (1f - a) * (1f - b), t); }
         [IN(LINE)]
@@ -250,30 +250,19 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float2 Darken(float2 a, float2 b, float2 t) { return DM.Lerp(a, DM.Min(a, b), t); }
         [IN(LINE)] public static float2 Lighten(float2 a, float2 b, float2 t) { return DM.Lerp(a, DM.Max(a, b), t); }
 
-        [IN(LINE)] public static float2 Dodge(float2 a, float2 b, float2 t) { return DM.Lerp(a, a / (1f - (b == 1f ? b + DIFF_OFFSET : b)), t); }
-        [IN(LINE)] public static float2 Burn(float2 a, float2 b, float2 t) { return DM.Lerp(a, b == 0f ? 0f : 1f - DM.Min(1f, (1f - a) / b), t); }
+        [IN(LINE)] public static float2 Dodge(float2 a, float2 b, float2 t) { return new float2(Dodge(a.x, b.x, t.x), Dodge(a.y, b.y, t.y)); }
+        [IN(LINE)] public static float2 Burn(float2 a, float2 b, float2 t) { return new float2(Burn(a.x, b.x, t.x), Burn(a.y, b.y, t.y)); }
         [IN(LINE)] public static float2 LinearDodge(float2 a, float2 b, float2 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float2 LinearBurn(float2 a, float2 b, float2 t) { return DM.Lerp(a, DM.Max(a + b - 1f, 0f), t); }
 
-        [IN(LINE)] public static float2 LinearLight(float2 a, float2 b, float2 t) { return DM.Lerp(a, b < 0.5f ? DM.Max(a + (2f * b) - 1f, 0f) : DM.Min(a + 2f * (b - 0.5f), 1f), t); }
-        [IN(LINE)] public static float2 LinearLightAddSub(float2 a, float2 b, float2 t) { return DM.Lerp(a, b + 2f * a - 1f, t); }
+        [IN(LINE)] public static float2 LinearLight(float2 a, float2 b, float2 t) { return new float2(LinearLight(a.x, b.x, t.x), LinearLight(a.y, b.y, t.y)); }
+        [IN(LINE)] public static float2 LinearLightAddSub(float2 a, float2 b, float2 t) { return new float2(LinearLightAddSub(a.x, b.x, t.x), LinearLightAddSub(a.y, b.y, t.y)); }
         [IN(LINE)]
         public static float2 VividLight(float2 a, float2 b, float2 t)
-        {
-            float2 r1 = 1f - (1f - b) / (2f * a);
-            float2 r2 = b / (2f * (1f - a));
-            float2 zeroOrOne = DM.Step(0.5f, a);
-            float2 r = r2 * zeroOrOne + (1f - zeroOrOne) * r1;
-            return DM.Lerp(a, r, t);
-        }
+        { return new float2(VividLight(a.x, b.x, t.x), VividLight(a.y, b.y, t.y)); }
         [IN(LINE)]
         public static float2 PinLight(float2 a, float2 b, float2 t)
-        {
-            float2 check = DM.Step(0.5f, b);
-            float2 r1 = check * DM.Max(2f * (a - 0.5f), b);
-            float2 r = r1 + (1f - check) * DM.Min(2f * a, b);
-            return DM.Lerp(a, r, t);
-        }
+        { return new float2(PinLight(a.x, b.x, t.x), PinLight(a.y, b.y, t.y)); }
         [IN(LINE)] public static float2 HardMix(float2 a, float2 b, float2 t) { return DM.Lerp(a, DM.Step(1f - a, b), t); }
         [IN(LINE)]
         public static float2 HardLight(float2 a, float2 b, float2 t)
@@ -305,7 +294,7 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float3 Add(float3 a, float3 b, float3 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float3 Subtract(float3 a, float3 b, float3 t) { return DM.Lerp(a, a - b, t); }
         [IN(LINE)] public static float3 Multiply(float3 a, float3 b, float3 t) { return DM.Lerp(a, a * b, t); }
-        [IN(LINE)] public static float3 Divide(float3 a, float3 b, float3 t) { return DM.Lerp(a, b == 0f ? 0f : a / b, t); }
+        [IN(LINE)] public static float3 Divide(float3 a, float3 b, float3 t) { return new float3(Divide(a.x, b.x, t.x), Divide(a.y, b.y, t.y), Divide(a.z, b.z, t.z)); }
 
         [IN(LINE)] public static float3 Screen(float3 a, float3 b, float3 t) { return DM.Lerp(a, 1f - (1f - a) * (1f - b), t); }
         [IN(LINE)]
@@ -320,30 +309,19 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float3 Darken(float3 a, float3 b, float3 t) { return DM.Lerp(a, DM.Min(a, b), t); }
         [IN(LINE)] public static float3 Lighten(float3 a, float3 b, float3 t) { return DM.Lerp(a, DM.Max(a, b), t); }
 
-        [IN(LINE)] public static float3 Dodge(float3 a, float3 b, float3 t) { return DM.Lerp(a, a / (1f - (b == 1f ? b + DIFF_OFFSET : b)), t); }
-        [IN(LINE)] public static float3 Burn(float3 a, float3 b, float3 t) { return DM.Lerp(a, b == 0f ? 0f : 1f - DM.Min(1f, (1f - a) / b), t); }
+        [IN(LINE)] public static float3 Dodge(float3 a, float3 b, float3 t) { return new float3(Dodge(a.x, b.x, t.x), Dodge(a.y, b.y, t.y), Dodge(a.z, b.z, t.z)); }
+        [IN(LINE)] public static float3 Burn(float3 a, float3 b, float3 t) { return new float3(Burn(a.x, b.x, t.x), Burn(a.y, b.y, t.y), Burn(a.z, b.z, t.z)); }
         [IN(LINE)] public static float3 LinearDodge(float3 a, float3 b, float3 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float3 LinearBurn(float3 a, float3 b, float3 t) { return DM.Lerp(a, DM.Max(a + b - 1f, 0f), t); }
 
-        [IN(LINE)] public static float3 LinearLight(float3 a, float3 b, float3 t) { return DM.Lerp(a, b < 0.5f ? DM.Max(a + (2f * b) - 1f, 0f) : DM.Min(a + 2f * (b - 0.5f), 1f), t); }
-        [IN(LINE)] public static float3 LinearLightAddSub(float3 a, float3 b, float3 t) { return DM.Lerp(a, b + 2f * a - 1f, t); }
+        [IN(LINE)] public static float3 LinearLight(float3 a, float3 b, float3 t) { return new float3(LinearLight(a.x, b.x, t.x), LinearLight(a.y, b.y, t.y), LinearLight(a.z, b.z, t.z)); }
+        [IN(LINE)] public static float3 LinearLightAddSub(float3 a, float3 b, float3 t) { return new float3(LinearLightAddSub(a.x, b.x, t.x), LinearLightAddSub(a.y, b.y, t.y), LinearLightAddSub(a.z, b.z, t.z)); }
         [IN(LINE)]
         public static float3 VividLight(float3 a, float3 b, float3 t)
-        {
-            float3 r1 = 1f - (1f - b) / (2f * a);
-            float3 r2 = b / (2f * (1f - a));
-            float3 zeroOrOne = DM.Step(0.5f, a);
-            float3 r = r2 * zeroOrOne + (1f - zeroOrOne) * r1;
-            return DM.Lerp(a, r, t);
-        }
+        { return new float3(VividLight(a.x, b.x, t.x), VividLight(a.y, b.y, t.y), VividLight(a.z, b.z, t.z)); }
         [IN(LINE)]
         public static float3 PinLight(float3 a, float3 b, float3 t)
-        {
-            float3 check = DM.Step(0.5f, b);
-            float3 r1 = check * DM.Max(2f * (a - 0.5f), b);
-            float3 r = r1 + (1f - check) * DM.Min(2f * a, b);
-            return DM.Lerp(a, r, t);
-        }
+        { return new float3(PinLight(a.x, b.x, t.x), PinLight(a.y, b.y, t.y), PinLight(a.z, b.z, t.z)); }
         [IN(LINE)] public static float3 HardMix(float3 a, float3 b, float3 t) { return DM.Lerp(a, DM.Step(1f - a, b), t); }
         [IN(LINE)]
         public static float3 HardLight(float3 a, float3 b, float3 t)
@@ -375,7 +353,7 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float4 Add(float4 a, float4 b, float4 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float4 Subtract(float4 a, float4 b, float4 t) { return DM.Lerp(a, a - b, t); }
         [IN(LINE)] public static float4 Multiply(float4 a, float4 b, float4 t) { return DM.Lerp(a, a * b, t); }
-        [IN(LINE)] public static float4 Divide(float4 a, float4 b, float4 t) { return DM.Lerp(a, b == 0f ? 0f : a / b, t); }
+        [IN(LINE)] public static float4 Divide(float4 a, float4 b, float4 t) { return new float4(Divide(a.x, b.x, t.x), Divide(a.y, b.y, t.y), Divide(a.z, b.z, t.z), Divide(a.w, b.w, t.w)); }
 
         [IN(LINE)] public static float4 Screen(float4 a, float4 b, float4 t) { return DM.Lerp(a, 1f - (1f - a) * (1f - b), t); }
         [IN(LINE)]
@@ -390,30 +368,19 @@ namespace DCFApixels.DataMath.Blends
         [IN(LINE)] public static float4 Darken(float4 a, float4 b, float4 t) { return DM.Lerp(a, DM.Min(a, b), t); }
         [IN(LINE)] public static float4 Lighten(float4 a, float4 b, float4 t) { return DM.Lerp(a, DM.Max(a, b), t); }
 
-        [IN(LINE)] public static float4 Dodge(float4 a, float4 b, float4 t) { return DM.Lerp(a, a / (1f - (b == 1f ? b + DIFF_OFFSET : b)), t); }
-        [IN(LINE)] public static float4 Burn(float4 a, float4 b, float4 t) { return DM.Lerp(a, b == 0f ? 0f : 1f - DM.Min(1f, (1f - a) / b), t); }
+        [IN(LINE)] public static float4 Dodge(float4 a, float4 b, float4 t) { return new float4(Dodge(a.x, b.x, t.x), Dodge(a.y, b.y, t.y), Dodge(a.z, b.z, t.z), Dodge(a.w, b.w, t.w)); }
+        [IN(LINE)] public static float4 Burn(float4 a, float4 b, float4 t) { return new float4(Burn(a.x, b.x, t.x), Burn(a.y, b.y, t.y), Burn(a.z, b.z, t.z), Burn(a.w, b.w, t.w)); }
         [IN(LINE)] public static float4 LinearDodge(float4 a, float4 b, float4 t) { return DM.Lerp(a, a + b, t); }
         [IN(LINE)] public static float4 LinearBurn(float4 a, float4 b, float4 t) { return DM.Lerp(a, DM.Max(a + b - 1f, 0f), t); }
 
-        [IN(LINE)] public static float4 LinearLight(float4 a, float4 b, float4 t) { return DM.Lerp(a, b < 0.5f ? DM.Max(a + (2f * b) - 1f, 0f) : DM.Min(a + 2f * (b - 0.5f), 1f), t); }
-        [IN(LINE)] public static float4 LinearLightAddSub(float4 a, float4 b, float4 t) { return DM.Lerp(a, b + 2f * a - 1f, t); }
+        [IN(LINE)] public static float4 LinearLight(float4 a, float4 b, float4 t) { return new float4(LinearLight(a.x, b.x, t.x), LinearLight(a.y, b.y, t.y), LinearLight(a.z, b.z, t.z), LinearLight(a.w, b.w, t.w)); }
+        [IN(LINE)] public static float4 LinearLightAddSub(float4 a, float4 b, float4 t) { return new float4(LinearLightAddSub(a.x, b.x, t.x), LinearLightAddSub(a.y, b.y, t.y), LinearLightAddSub(a.z, b.z, t.z), LinearLightAddSub(a.w, b.w, t.w)); }
         [IN(LINE)]
         public static float4 VividLight(float4 a, float4 b, float4 t)
-        {
-            float4 r1 = 1f - (1f - b) / (2f * a);
-            float4 r2 = b / (2f * (1f - a));
-            float4 zeroOrOne = DM.Step(0.5f, a);
-            float4 r = r2 * zeroOrOne + (1f - zeroOrOne) * r1;
-            return DM.Lerp(a, r, t);
-        }
+        { return new float4(VividLight(a.x, b.x, t.x), VividLight(a.y, b.y, t.y), VividLight(a.z, b.z, t.z), VividLight(a.w, b.w, t.w)); }
         [IN(LINE)]
         public static float4 PinLight(float4 a, float4 b, float4 t)
-        {
-            float4 check = DM.Step(0.5f, b);
-            float4 r1 = check * DM.Max(2f * (a - 0.5f), b);
-            float4 r = r1 + (1f - check) * DM.Min(2f * a, b);
-            return DM.Lerp(a, r, t);
-        }
+        { return new float4(PinLight(a.x, b.x, t.x), PinLight(a.y, b.y, t.y), PinLight(a.z, b.z, t.z), PinLight(a.w, b.w, t.w)); }
         [IN(LINE)] public static float4 HardMix(float4 a, float4 b, float4 t) { return DM.Lerp(a, DM.Step(1f - a, b), t); }
         [IN(LINE)]
         public static float4 HardLight(float4 a, float4 b, float4 t)

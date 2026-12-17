@@ -14,20 +14,8 @@ namespace DCFApixels.DataMath
     }
     public static class GridRotationAngleBitsExt
     {
-        public static float ToAgnle(this AAAngle angle)
-        {
-            switch (angle)
-            {
-                case AAAngle._0: return 0f;
-                case AAAngle._90: return 90f;
-                case AAAngle._180: return 180f;
-                case AAAngle._270: return 270f;
-            }
-#if DEBUG
-            //Debug.LogWarning("Не корректный угол RotationAngleBits");
-#endif
-            return 0f;
-        }
+        public static float ToAngle(this AAAngle angle) => angle <= AAAngle._270 ? (byte)angle * 90f : 0f;
+        public static float ToAgnle(this AAAngle angle) => angle.ToAngle();
     }
     public enum AAEulerEnum : uint
     {
@@ -157,42 +145,22 @@ namespace DCFApixels.DataMath
 
         private static byte RoundToNearest90Index(float angle)
         {
-            angle = DM.Repeat(angle, 360);
-            byte closestAngleIndex = 0;
-            float minDifference = DM.Abs(angle - 0);
-            for (byte i = 1; i < 4; i++)
-            {
-                float difference = DM.Abs(angle - i * 90);
-                if (difference < minDifference)
-                {
-                    closestAngleIndex = i;
-                    minDifference = difference;
-                }
-            }
-            return closestAngleIndex;
+            // Include the wrap-around sector [315, 360) in the nearest zero turn.
+            return (byte)((int)MathF.Floor((angle % 360f) / 90f + 0.5f) & 3);
         }
 
+        // Arithmetic is component-wise, modulo four quarter turns.
         public static AAEuler operator +(AAEuler l, AAEuler r)
         {
-            byte x = (byte)((l.XRaw + r.XRaw) & 0x0004);
-            byte y = (byte)((l.YRaw + r.YRaw) & 0x0004);
-            byte z = (byte)((l.ZRaw + r.ZRaw) & 0x0004);
-            return new AAEuler((AAAngle)x, (AAAngle)y, (AAAngle)z);
+            return new AAEuler((AAAngle)((l.XRaw + r.XRaw) & 3),
+                (AAAngle)((l.YRaw + r.YRaw) & 3), (AAAngle)((l.ZRaw + r.ZRaw) & 3));
         }
         public static AAEuler operator -(AAEuler l, AAEuler r)
         {
-            byte x = (byte)((l.XRaw - r.XRaw) & 0x0004);
-            byte y = (byte)((l.YRaw - r.YRaw) & 0x0004);
-            byte z = (byte)((l.ZRaw - r.ZRaw) & 0x0004);
-            return new AAEuler((AAAngle)x, (AAAngle)y, (AAAngle)z);
+            return new AAEuler((AAAngle)((l.XRaw - r.XRaw) & 3),
+                (AAAngle)((l.YRaw - r.YRaw) & 3), (AAAngle)((l.ZRaw - r.ZRaw) & 3));
         }
-        public static AAEuler operator !(AAEuler a)
-        {
-            byte x = (byte)((5 - a.XRaw) & 0x0004);
-            byte y = (byte)((5 - a.YRaw) & 0x0004);
-            byte z = (byte)((5 - a.ZRaw) & 0x0004);
-            return new AAEuler((AAAngle)x, (AAAngle)y, (AAAngle)z);
-        }
+        public static AAEuler operator !(AAEuler a) => default(AAEuler) - a;
         public static bool operator ==(AAEuler l, AAEuler r)
         {
             return l.Bits == r.Bits;
@@ -206,135 +174,42 @@ namespace DCFApixels.DataMath
         public static implicit operator AAEuler(AAEulerEnum a) { return new AAEuler(a); }
         public static implicit operator AAEulerEnum(AAEuler a) { return a.Bits; }
 
+        /// <summary>Grid dimensions after applying quarter turns in Z, Y, X order.</summary>
         public int3 RotateSize(int3 size)
         {
-            if (Bits == AAEulerEnum._00_00_00) { return size; }
-            int3 result = size;
-            if (XRaw == 1 || XRaw == 3)
-            {
-                (result.y, result.z) = (size.z, size.y);
-            }
-            if (YRaw == 1 || YRaw == 3)
-            {
-                (result.x, result.z) = (size.z, size.x);
-            }
-            if (ZRaw == 1 || ZRaw == 3)
-            {
-                (result.x, result.y) = (size.y, size.x);
-            }
-            return result;
+            if ((ZRaw & 1) != 0) (size.x, size.y) = (size.y, size.x);
+            if ((YRaw & 1) != 0) (size.x, size.z) = (size.z, size.x);
+            if ((XRaw & 1) != 0) (size.y, size.z) = (size.z, size.y);
+            return size;
         }
 
+        public float3 ToEuler() => new float3(X.ToAngle(), Y.ToAngle(), Z.ToAngle());
 
-
-
-
-        public float3 ToEuler()
-        {
-            return new float3(X.ToAgnle(), Y.ToAgnle(), Z.ToAgnle());
-        }
-        //public Matrix4x4 ToRotationMatrix(math.RotationOrder order = math.RotationOrder.XYZ)
-        //{
-        //    return (Matrix4x4)float4x4.Euler(ToEuler() * Mathf.Deg2Rad, order);
-        //}
-
-
-
-
-
-
+        /// <summary>Maps an XYZ index into the rotated grid, using its new strides.</summary>
         public int RemapI(int i, int3 size)
         {
-            return RemapI(i, size, new int3(XRaw, YRaw, ZRaw));
+            var position = RotatePoint(DMGrid.FromIndex(i, size), size);
+            return DMGrid.ToIndex(position, RotateSize(size));
         }
-        private static int RemapI(int i, int3 size, int3 rotation)
-        {
-            // Преобразуем линейный индекс в 3D координаты
-            int x = i % size.x;
-            int y = (i / size.x) % size.y;
-            int z = i / (size.x * size.y);
-
-            int3 coord = new int3(x, y, z);
-
-            // Применяем повороты вокруг каждой оси в порядке Z -> Y -> X
-            for (int r = 0; r < rotation.z; r++)
-                coord = RotateZ(coord, size);
-
-            for (int r = 0; r < rotation.y; r++)
-                coord = RotateY(coord, size);
-
-            for (int r = 0; r < rotation.x; r++)
-                coord = RotateX(coord, size);
-
-            // Преобразуем обратно в линейный индекс
-            return coord.x + coord.y * size.x + coord.z * size.x * size.y;
-        }
-
-        // Поворот вокруг оси X на 90 градусов
-        private static int3 RotateX(int3 coord, int3 size)
-        {
-            return new int3(
-                coord.x,
-                coord.z,
-                size.y - 1 - coord.y
-            );
-        }
-
-        // Поворот вокруг оси Y на 90 градусов
-        private static int3 RotateY(int3 coord, int3 size)
-        {
-            return new int3(
-                size.z - 1 - coord.z,
-                coord.y,
-                coord.x
-            );
-        }
-
-        // Поворот вокруг оси Z на 90 градусов
-        private static int3 RotateZ(int3 coord, int3 size)
-        {
-            return new int3(
-                size.y - 1 - coord.y,
-                coord.x,
-                coord.z
-            );
-        }
-
-
-
-
 
         public int3 RotatePoint(int3 gridPosition, int3 arraySize)
         {
-            return Rotate(arraySize, gridPosition, new int3(XRaw, YRaw, ZRaw));
+            var p = RotateZ(gridPosition, arraySize, ZRaw & 3);
+            if ((ZRaw & 1) != 0) (arraySize.x, arraySize.y) = (arraySize.y, arraySize.x);
+            p = RotateY(p, arraySize, YRaw & 3);
+            if ((YRaw & 1) != 0) (arraySize.x, arraySize.z) = (arraySize.z, arraySize.x);
+            return RotateX(p, arraySize, XRaw & 3);
         }
-        private static int3 Rotate(int3 arraySize, int3 gridPosition, int3 gridRotation)
+
+        /// <summary>Maps a rotated cell back to its original grid. Pass the original grid dimensions.</summary>
+        public int3 InverseRotatePoint(int3 rotatedPosition, int3 originalSize)
         {
-            // Нормализуем вращение к диапазону [0, 3]
-            int3 rot = gridRotation % 4;
-
-            // Применяем вращение по осям в обратном порядке (Z -> Y -> X)
-            int3 pos = gridPosition;
-
-            // Вращение вокруг оси Z
-            if (rot.z != 0)
-            {
-                pos = RotateZ(pos, arraySize, rot.z);
-            }
-
-            // Вращение вокруг оси Y
-            if (rot.y != 0)
-            {
-                pos = RotateY(pos, arraySize, rot.y);
-            }
-
-            // Вращение вокруг оси X
-            if (rot.x != 0)
-            {
-                pos = RotateX(pos, arraySize, rot.x);
-            }
-
-            return pos;
+            int3 size = RotateSize(originalSize);
+            var p = RotateX(rotatedPosition, size, -XRaw & 3);
+            if ((XRaw & 1) != 0) (size.y, size.z) = (size.z, size.y);
+            p = RotateY(p, size, -YRaw & 3);
+            if ((YRaw & 1) != 0) (size.x, size.z) = (size.z, size.x);
+            return RotateZ(p, size, -ZRaw & 3);
         }
 
         private static int3 RotateX(int3 pos, int3 size, int rotation)
@@ -344,15 +219,15 @@ namespace DCFApixels.DataMath
 
             switch (rotation)
             {
-                case 1: // 90°
+                case 1: // 90В°
                     pos.y = size.z - 1 - z;
                     pos.z = y;
                     break;
-                case 2: // 180°
+                case 2: // 180В°
                     pos.y = size.y - 1 - y;
                     pos.z = size.z - 1 - z;
                     break;
-                case 3: // 270°
+                case 3: // 270В°
                     pos.y = z;
                     pos.z = size.y - 1 - y;
                     break;
@@ -368,15 +243,15 @@ namespace DCFApixels.DataMath
 
             switch (rotation)
             {
-                case 1: // 90°
+                case 1: // 90В°
                     pos.x = z;
                     pos.z = size.x - 1 - x;
                     break;
-                case 2: // 180°
+                case 2: // 180В°
                     pos.x = size.x - 1 - x;
                     pos.z = size.z - 1 - z;
                     break;
-                case 3: // 270°
+                case 3: // 270В°
                     pos.x = size.z - 1 - z;
                     pos.z = x;
                     break;
@@ -392,15 +267,15 @@ namespace DCFApixels.DataMath
 
             switch (rotation)
             {
-                case 1: // 90°
+                case 1: // 90В°
                     pos.x = size.y - 1 - y;
                     pos.y = x;
                     break;
-                case 2: // 180°
+                case 2: // 180В°
                     pos.x = size.x - 1 - x;
                     pos.y = size.y - 1 - y;
                     break;
-                case 3: // 270°
+                case 3: // 270В°
                     pos.x = y;
                     pos.y = size.x - 1 - x;
                     break;

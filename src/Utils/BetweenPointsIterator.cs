@@ -4,6 +4,10 @@ using System.Collections.Generic;
 
 namespace DCFApixels.DataMath
 {
+    /// <summary>
+    /// Samples Count points with evenly spaced parameters including 0 and 1.
+    /// A single sample returns From. A nonpositive count produces no samples.
+    /// </summary>
     public struct BetweenPointsIterator : IEnumerable<float3>
     {
         public float3 From;
@@ -65,34 +69,24 @@ namespace DCFApixels.DataMath
             object IEnumerator.Current => Current;
             public bool MoveNext()
             {
-                _currentIndex++;
-                if (_currentIndex < _count)
+                if (_count <= 0 || _currentIndex >= _count - 1) { return false; }
+                ++_currentIndex;
+                if (_count == 1)
                 {
-                    if (_count <= 1)
-                    {
-                        _current = _from;
-                    }
-                    else
-                    {
-                        float t = _currentIndex / (float)(_count - 1);
-                        if(_easeFunction == null)
-                        {
-                            t = _ease.Evaluate(t);
-                        }
-                        else
-                        {
-                            t = _easeFunction(t);
-                        }
-                        _current = DM.Lerp(_from, _to, t);
-                    }
+                    _current = _from;
                     return true;
                 }
 
-                return false;
+                float t = _currentIndex / (float)(_count - 1);
+                t = _easeFunction == null ? _ease.Evaluate(t) : _easeFunction(t);
+                // Check the eased parameter so custom, reversed and overshooting curves still work.
+                _current = t == 0f ? _from : t == 1f ? _to : DM.Lerp(_from, _to, t);
+                return true;
             }
             public void Reset()
             {
                 _currentIndex = -1;
+                _current = default;
             }
             public void Dispose() { }
         }

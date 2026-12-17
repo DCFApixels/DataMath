@@ -26,11 +26,11 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between min and max. </summary>
         [IN(LINE)] public static int2 Clamp(int2 a, int2 min, int2 max) { return Max(min, Min(max, a)); }
 
-        [IN(LINE)] public static int2 Repeat(int2 a, int2 length) { return a % length; }
-        [IN(LINE)] public static int2 Repeat(int2 a, int2 min, int2 max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static int2 Repeat(int2 a, int2 length) { return new int2(Repeat(a.x, length.x), Repeat(a.y, length.y)); }
+        [IN(LINE)] public static int2 Repeat(int2 a, int2 min, int2 max) { return new int2(Repeat(a.x, min.x, max.x), Repeat(a.y, min.y, max.y)); }
 
-        [IN(LINE)] public static int2 PingPong(int2 a, int2 length) { return length - Abs(Repeat(a, length * 2) - length); }
-        [IN(LINE)] public static int2 PingPong(int2 a, int2 min, int2 max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static int2 PingPong(int2 a, int2 length) { return new int2(PingPong(a.x, length.x), PingPong(a.y, length.y)); }
+        [IN(LINE)] public static int2 PingPong(int2 a, int2 min, int2 max) { return new int2(PingPong(a.x, min.x, max.x), PingPong(a.y, min.y, max.y)); }
         #endregion
 
         #region All/Any
@@ -72,9 +72,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int2 Select(int2 falseValue, int2 trueValue, bool2 test) { return new int2(test.x ? trueValue.x : falseValue.x, test.y ? trueValue.y : falseValue.y); }
         [IN(LINE)] public static int2 Select(int2 falseValue, int2 trueValue, bool test) { return test ? trueValue : falseValue; }
         [IN(LINE)] public static bool2 Contains(int2 rangePos, int2 rangeSize, int2 pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool2 Contains(int2 rangePos, int2 rangeSize, int2 pos, int2 size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool2 Contains(int2 rangePos, int2 rangeSize, int2 pos, int2 size) { return new bool2(Contains(rangePos.x, rangeSize.x, pos.x, size.x), Contains(rangePos.y, rangeSize.y, pos.y, size.y)); }
         [IN(LINE)] public static bool2 Overlaps(int2 rangePos, int2 rangeSize, int2 pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool2 Overlaps(int2 rangePos, int2 rangeSize, int2 pos, int2 size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool2 Overlaps(int2 rangePos, int2 rangeSize, int2 pos, int2 size) { return new bool2(Overlaps(rangePos.x, rangeSize.x, pos.x, size.x), Overlaps(rangePos.y, rangeSize.y, pos.y, size.y)); }
         #endregion
 
 

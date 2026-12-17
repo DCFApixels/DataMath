@@ -18,20 +18,20 @@ namespace DCFApixels.DataMath.Unity.Editors
         }
         protected override void DrawLine(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (Error && FieldCount > 4)
+            if (FieldCount < 3)
             {
                 EditorGUI.LabelField(position, "ERROR");
                 return;
             }
-            EditorGUIUtility.labelWidth = 0f;
+
 
             bool x = true;
             int depth = property.depth;
             Color color = new Color(0, 0, 0, 1);
 
-            var propertyClone = property.Copy();
+            using var propertyClone = property.Copy();
             var i = 0;
-            while (property.Next(x))
+            while (property.NextVisible(x))
             {
                 if (property.depth <= depth || i >= 4) { break; }
 
@@ -42,24 +42,22 @@ namespace DCFApixels.DataMath.Unity.Editors
             }
 
             EditorGUI.BeginChangeCheck();
-            TmpLabel.text = "";
-            color = EditorGUI.ColorField(position, TmpLabel, color, true, i == 4, false);
+            color = EditorGUI.ColorField(position, GUIContent.none, color, true, i == 4, false);
 
             if (EditorGUI.EndChangeCheck())
             {
                 x = true;
                 depth = propertyClone.depth;
                 i = 0;
-                while (propertyClone.Next(x))
+                while (propertyClone.NextVisible(x))
                 {
                     if (propertyClone.depth <= depth || i >= 4) { break; }
 
-                    WritePropFloat(propertyClone, color[i] * byte.MaxValue);
+                    WritePropFloat(propertyClone, ColorUtility.ToByte(color[i]));
 
                     x = false;
                     i++;
                 }
-                propertyClone.serializedObject.ApplyModifiedProperties();
             }
         }
     }

@@ -29,7 +29,8 @@ namespace DCFApixels.DataMath
     public unsafe partial struct quat :
         IEquatable<quat>,
         IFormattable,
-        IVector4Impl<float>, 
+        IVector4Impl<float>,
+        TODO.IQuaternion<float>,
         IEnumerableVector<float, quat>
     {
         #region Consts
@@ -78,14 +79,8 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public quat(ReadOnlySpan<float> values)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
             if (values.Length < Count) { Throw.ArgumentOutOfRange(nameof(values)); }
-#endif
-#if UNITY_5_3_OR_NEWER
             value.x = values[0]; value.y = values[1]; value.z = values[2]; value.w = values[3];
-#else
-            this = Unsafe.ReadUnaligned<quat>(ref Unsafe.As<float, byte>(ref MemoryMarshal.GetReference(values)));
-#endif
         }
         [IN(LINE)] public void Deconstruct(out float x, out float y, out float z, out float w) { x = this.x; y = this.y; z = this.z; w = this.w; }
         #endregion
@@ -103,7 +98,7 @@ namespace DCFApixels.DataMath
             get
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (quat* array = &this) { return ((float*)array)[index]; }
             }
@@ -111,7 +106,7 @@ namespace DCFApixels.DataMath
             set
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (float* array = &this.value.x) { array[index] = value; }
             }
@@ -206,21 +201,20 @@ namespace DCFApixels.DataMath
 
         #region Other
         [IN(LINE)]
-        public /*readonly*/ void CopyTo(Span<float> destination)
+        public void CopyTo(Span<float> destination)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-            if (destination.Length < Count) { Throw.ArgumentDestinationTooShort(); }
-#endif
-
-#if UNITY_5_3_OR_NEWER
-            destination[0] = x; destination[1] = y; destination[2] = z; destination[3] = w;
-#else
-            Unsafe.WriteUnaligned(ref Unsafe.As<float, byte>(ref MemoryMarshal.GetReference(destination)), this);
-#endif
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
         }
-        [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<float> destination)
+        {
+            if (destination.Length < Count) return false;
+            destination[0] = x; destination[1] = y; destination[2] = z; destination[3] = w;
+            return true;
+        }
+        [IN(LINE)] public override int GetHashCode() { return value.GetHashCode(); }
         public override bool Equals(object o) { return o is quat target && Equals(target); }
-        [IN(LINE)] public bool Equals(quat a) { return x == a.x && y == a.y && z == a.z && w == a.w; }
+        [IN(LINE)] public bool Equals(quat a) { return value.Equals(a.value); }
         public override string ToString() { return $"quat({value}({DM.ToEuler(this)}))"; }
         public string ToString(string format, IFormatProvider formatProvider)
         {

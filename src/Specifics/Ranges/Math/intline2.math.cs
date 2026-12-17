@@ -14,10 +14,12 @@ namespace DCFApixels.DataMath
         public int2 To { [IN(LINE)] get { return b; } [IN(LINE)] set { b = value; } }
         public int2 Min { [IN(LINE)] get { return DM.Min(this); } }
         public int2 Max { [IN(LINE)] get { return DM.Max(this); } }
-        public float2 Center { [IN(LINE)] get { return (float2)a + (float2)(b - a) * 0.5f; } }
+        public float2 Center { [IN(LINE)] get { return center; } }
+        // Widen before subtracting. Even valid endpoints can differ by more than int.MaxValue.
+        internal float2 FloatDirection { [IN(LINE)] get { return new float2((long)b.x - a.x, (long)b.y - a.y); } }
         public float Length { [IN(LINE)] get { return DM.Length(this); } }
         public int LengthSq { [IN(LINE)] get { return DM.LengthSq(this); } }
-        public line2 Normalized { [IN(LINE)] get { return new line2(a, (float2)a + DM.NormalizeSafe((float2)dir)); } }
+        public line2 Normalized { [IN(LINE)] get { return new line2(a, (float2)a + DM.NormalizeSafe(FloatDirection)); } }
         #endregion
     }
     public static partial class DM // intline2
@@ -28,8 +30,8 @@ namespace DCFApixels.DataMath
 
         #region Clamp/Repeat/PingPong
         [IN(LINE)] public static int2 Clamp(int2 a, intline2 range) { return Clamp(a, range.Min, range.Max); }
-        [IN(LINE)] public static int2 Repeat(int2 a, intline2 range) { return Repeat(a, range.From, range.To); }
-        [IN(LINE)] public static int2 PingPong(int2 a, intline2 range) { return PingPong(a, range.From, range.To); }
+        [IN(LINE)] public static int2 Repeat(int2 a, intline2 range) { return Repeat(a, range.Min, range.Max); }
+        [IN(LINE)] public static int2 PingPong(int2 a, intline2 range) { return PingPong(a, range.Min, range.Max); }
         #endregion
 
         #region Min/Max
@@ -38,15 +40,15 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Lerp
-        [IN(LINE)] public static float2 Lerp(intline2 range, float t) { return (float2)range.From + ((float2)range.To - (float2)range.From) * t; }
-        [IN(LINE)] public static float2 Lerp(intline2 range, float2 t) { return (float2)range.From + ((float2)range.To - (float2)range.From) * t; }
+        [IN(LINE)] public static float2 Lerp(intline2 range, float t) { return new float2(LerpIntRange(range.a.x, range.b.x, t), LerpIntRange(range.a.y, range.b.y, t)); }
+        [IN(LINE)] public static float2 Lerp(intline2 range, float2 t) { return new float2(LerpIntRange(range.a.x, range.b.x, t.x), LerpIntRange(range.a.y, range.b.y, t.y)); }
         [IN(LINE)] public static float2 LerpClamp(intline2 range, float t) { return Lerp(range, Clamp01(t)); }
         [IN(LINE)] public static float2 LerpClamp(intline2 range, float2 t) { return Lerp(range, Clamp01(t)); }
         [IN(LINE)] public static float2 LerpRepeat(intline2 range, float t) { return Lerp(range, Repeat01(t)); }
         [IN(LINE)] public static float2 LerpRepeat(intline2 range, float2 t) { return Lerp(range, Repeat01(t)); }
 
-        [IN(LINE)] public static float2 UnLerp(intline2 range, int2 a) { return UnLerp(range, (float2)a); }
-        [IN(LINE)] public static float2 UnLerp(intline2 range, float2 a) { return (a - (float2)range.From) / ((float2)range.To - (float2)range.From); }
+        [IN(LINE)] public static float2 UnLerp(intline2 range, int2 a) { return new float2(UnLerpIntRange(range.a.x, range.b.x, a.x), UnLerpIntRange(range.a.y, range.b.y, a.y)); }
+        [IN(LINE)] public static float2 UnLerp(intline2 range, float2 a) { return new float2(UnLerpIntRange(range.a.x, range.b.x, a.x), UnLerpIntRange(range.a.y, range.b.y, a.y)); }
         [IN(LINE)] public static float2 UnLerpClamp(intline2 range, int2 a) { return Clamp01(UnLerp(range, a)); }
         [IN(LINE)] public static float2 UnLerpClamp(intline2 range, float2 a) { return Clamp01(UnLerp(range, a)); }
         [IN(LINE)] public static float2 UnLerpRepeat(intline2 range, int2 a) { return Repeat01(UnLerp(range, a)); }
@@ -57,18 +59,18 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Length/Distance/Normalize
-        [IN(LINE)] public static float Length(intline2 a) { return Sqrt(LengthSq(a)); }
+        [IN(LINE)] public static float Length(intline2 a) { return Length(a.FloatDirection); }
         [IN(LINE)] public static int LengthSq(intline2 a) { return LengthSq(a.dir); }
-        [IN(LINE)] public static line2 Normalize(intline2 a) { return new line2(a.a, (float2)a.a + Normalize((float2)a.dir)); }
-        [IN(LINE)] public static line2 NormalizeSafe(intline2 a, float2 defaultvalue = default) { return new line2(a.a, (float2)a.a + NormalizeSafe((float2)a.dir, defaultvalue)); }
+        [IN(LINE)] public static line2 Normalize(intline2 a) { return new line2(a.a, (float2)a.a + Normalize(a.FloatDirection)); }
+        [IN(LINE)] public static line2 NormalizeSafe(intline2 a, float2 defaultvalue = default) { return new line2(a.a, (float2)a.a + NormalizeSafe(a.FloatDirection, defaultvalue)); }
         #endregion
 
         #region Other
         [IN(LINE)] public static intline2 Reverse(intline2 a) { return new intline2(a.b, a.a); }
-        [IN(LINE)] public static float2 GetPoint(intline2 line, float distance) { return (float2)line.a + (float2)line.dir * distance; }
-        [IN(LINE)] public static bool Contains(intline2 line, int2 point, float tolerance = 0.0001f) { return Contains(new ray2(line.a, line.dir), (float2)point, tolerance); }
-        [IN(LINE)] public static bool Contains(intline2 line, float2 point, float tolerance = 0.0001f) { return Contains(new ray2(line.a, line.dir), point, tolerance); }
-        [IN(LINE)] public static line2 Expand(intline2 line, float amount) { return new line2(Expand(new ray2(line.a, line.dir), amount)); }
+        [IN(LINE)] public static float2 GetPoint(intline2 line, float distance) { return Lerp(line, distance); }
+        [IN(LINE)] public static bool Contains(intline2 line, int2 point, float tolerance = 0.0001f) { return ContainsSegment((double2)line.b - line.a, (double2)point - line.a, tolerance); }
+        [IN(LINE)] public static bool Contains(intline2 line, float2 point, float tolerance = 0.0001f) { return ContainsSegment((double2)line.b - line.a, (double2)point - line.a, tolerance); }
+        [IN(LINE)] public static line2 Expand(intline2 line, float amount) { return new line2(Expand(new ray2(line.a, line.FloatDirection), amount)); }
         #endregion
     }
 }

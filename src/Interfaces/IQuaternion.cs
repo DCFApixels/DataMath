@@ -1,6 +1,6 @@
 ﻿namespace DCFApixels.DataMath.TODO
 {
-    /// <summary>Not Implemented</summary>
+    /// <summary>Four components in x, y, z, w order.</summary>
     public interface IQuaternion<T> : IVector4<T> where T : unmanaged
     {
 

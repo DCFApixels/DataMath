@@ -2,12 +2,8 @@
 #if DISABLE_DEBUG
 #undef DEBUG
 #endif
-#if ENABLE_IL2CPP
-#endif
 using DCFApixels.DataMath.Internal;
 using System;
-using System.Numerics;
-using System.Runtime.CompilerServices;
 using static DCFApixels.DataMath.InlineConsts;
 using IN = System.Runtime.CompilerServices.MethodImplAttribute;
 
@@ -28,6 +24,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static quat LookRotation(float3 forward, float3 up)
         {
+            forward = Normalize(forward);
             float3 t = Normalize(Cross(up, forward));
             return new quat(t, Cross(forward, t), forward);
         }
@@ -42,18 +39,18 @@ namespace DCFApixels.DataMath
             if (!All(IsFinite(forward)) || !All(IsFinite(up))) { return quat.Identity; }
 
             float forwardLengthSq = LengthSq(forward);
-            if (forwardLengthSq <= FloatMinNormal) { return quat.Identity; }
+            if (forwardLengthSq <= FloatMinNormal || !IsFinite(forwardLengthSq)) { return quat.Identity; }
 
             float3 f = forward * RSqrt(forwardLengthSq);
             float3 t = Cross(up, f);
             float tLengthSq = LengthSq(t);
 
-            if (tLengthSq <= FloatMinNormal)
+            if (tLengthSq <= FloatMinNormal || !IsFinite(tLengthSq))
             {
                 float3 fallbackUp = Abs(f.y) < 0.999f ? new float3(0f, 1f, 0f) : new float3(1f, 0f, 0f);
                 t = Cross(fallbackUp, f);
                 tLengthSq = LengthSq(t);
-                if (tLengthSq <= FloatMinNormal) { return quat.Identity; }
+                if (tLengthSq <= FloatMinNormal || !IsFinite(tLengthSq)) { return quat.Identity; }
             }
 
             t *= RSqrt(tLengthSq);
@@ -109,7 +106,7 @@ namespace DCFApixels.DataMath
         public static quat NormalizeSafe(quat q, quat defaultvalue)
         {
             float lengthSq = Dot(q, q);
-            return lengthSq > FloatMinNormal ? new quat(q.value * RSqrt(lengthSq)) : defaultvalue;
+            return lengthSq > FloatMinNormal && IsFinite(lengthSq) ? new quat(q.value * RSqrt(lengthSq)) : defaultvalue;
         }
         [IN(LINE)] public static quat Conjugate(quat q) { return new quat(-q.x, -q.y, -q.z, q.w); }
         [IN(LINE)]
@@ -118,17 +115,27 @@ namespace DCFApixels.DataMath
             float invLengthSq = 1f / Dot(q, q);
             return new quat(-q.x * invLengthSq, -q.y * invLengthSq, -q.z * invLengthSq, q.w * invLengthSq);
         }
+        /// <summary>Returns the inverse or identity if the squared length cannot be inverted safely.</summary>
+        [IN(LINE)]
+        public static quat InverseSafe(quat q)
+        {
+            float lengthSq = Dot(q, q);
+            return lengthSq > FloatMinNormal && IsFinite(lengthSq)
+                ? new quat(Conjugate(q).value / lengthSq) : quat.Identity;
+        }
         [IN(LINE)] public static bool IsNormalized(quat q) { return Approximately(Dot(q, q), 1f, FloatZeroTolerance); }
         [IN(LINE)] public static bool IsFinite(quat q) { return IsFinite(q.x) && IsFinite(q.y) && IsFinite(q.z) && IsFinite(q.w); }
 
-        /// <summary>Returns the angle between rotations in degrees.</summary>
+        /// <summary>Shortest angular distance between two unit rotations in radians.</summary>
         [IN(LINE)]
-        public static float Angle(quat a, quat b)
+        public static float AngleRad(quat a, quat b)
         {
-            const float DOT_EQUALS_EPSILON = 0.999999f;
-            float num = Min(Abs(Dot(a, b)), 1f);
-            return (num > DOT_EQUALS_EPSILON) ? 0f : (Acos(num) * 2f * 57.29578f);
+            // atan2 retains small rotations whose dot product has already rounded to one.
+            quat delta = Conjugate(a) * b;
+            return 2f * Atan2(Length(delta.value.xyz), Abs(delta.w));
         }
+        /// <summary>Shortest angular distance between two unit rotations in degrees.</summary>
+        [IN(LINE)] public static float Angle(quat a, quat b) => AngleRad(a, b) * Rad2Deg;
         /// <summary>Rotates toward the target by at most maxDegreesDelta degrees.</summary>
         [IN(LINE)]
         public static quat RotateTowards(quat from, quat to, float maxDegreesDelta)
@@ -141,7 +148,7 @@ namespace DCFApixels.DataMath
             return Slerp(from, to, Min(1f, maxDegreesDelta / num));
         }
 
-        private const float EulerThreshold = (1f - 2f * 1e-4f) * (1f - 2f * 1e-4f);
+        private const float EulerThreshold = 1f - 1e-6f;
 
         [IN(LINE)]
         private static void GetEulerProducts(quat q, out float4 vw2, out float4 vyzx2, out float4 vv)
@@ -152,6 +159,8 @@ namespace DCFApixels.DataMath
             vv = v * v; // xx, yy, zz, ww
         }
 
+        /// <summary>Returns Euler angles in degrees. The default ZXY order matches Unity.</summary>
+        [IN(LINE)] public static float3 ToEulerDegrees(quat q, AxisOrder order = AxisOrder.ZXY) => ToEuler(q, order) * Rad2Deg;
         /// <summary>Returns Euler angles in radians using ZXY order.</summary>
         [IN(LINE)]
         public static float3 ToEuler(quat q) { return ToEulerZXY(q); }
@@ -303,11 +312,9 @@ namespace DCFApixels.DataMath
                     Atan2(xy2 + zw2, vv.y + vv.w - vv.x - vv.z));
             }
 
-            float4 abcd = new float4(zx2, yw2, yz2, xw2);
-            return new float3(
-                -Asin(Clamp(m12, -1f, 1f)),
-                0f,
-                Atan2(2f * (abcd.x * abcd.w + abcd.y * abcd.z), CSum(abcd * abcd * new float4(-1f, 1f, -1f, 1f))));
+            // At gimbal lock Y and Z are coupled. Set Y to zero and recover Z from row 0.
+            return new float3(-Asin(ClampMirror1(m12)), 0f,
+                Atan2(zw2 - xy2, vv.x + vv.w - vv.y - vv.z));
         }
 
         /// <summary>Returns Euler angles in radians using ZYX order.</summary>
@@ -335,6 +342,10 @@ namespace DCFApixels.DataMath
 
             return new float3(0f, Asin(Clamp(m02, -1f, 1f)), Atan2(m10, vv.y + vv.w - vv.x - vv.z));
         }
+
+        /// <summary>Creates a rotation from degrees. The default ZXY order matches Unity.</summary>
+        [IN(LINE)] public static quat FromEulerDegrees(float3 xyz, AxisOrder order = AxisOrder.ZXY) => FromEuler(xyz * Deg2Rad, order);
+        [IN(LINE)] public static quat FromEulerDegrees(float x, float y, float z, AxisOrder order = AxisOrder.ZXY) => FromEulerDegrees(new float3(x, y, z), order);
 
         /// <summary>Creates a rotation from Euler angles in radians using ZXY order.</summary>
         [IN(LINE)]
@@ -518,7 +529,7 @@ namespace DCFApixels.DataMath
         public static quat FromAxisAngle(float3 axis, float angleRad)
         {
             float lengthSq = LengthSq(axis);
-            if (lengthSq <= FloatMinNormal) { return quat.Identity; }
+            if (lengthSq <= FloatMinNormal || !IsFinite(lengthSq) || !IsFinite(angleRad)) { return quat.Identity; }
 
             float halfAngle = angleRad * 0.5f;
             float s = Sin(halfAngle) * RSqrt(lengthSq);
@@ -530,11 +541,10 @@ namespace DCFApixels.DataMath
         {
             q = NormalizeSafe(q);
             if (q.w < 0f) { q.value = -q.value; }
-            float w = Clamp(q.w, -1f, 1f);
-            angleRad = Acos(w) * 2f;
-            float axisLength = Sqrt(Max(0f, 1f - w * w));
-
-            if (axisLength <= FloatZeroTolerance)
+            // The vector part retains small angles even when w has rounded to 1.
+            float axisLength = Length(q.value.xyz);
+            angleRad = 2f * Atan2(axisLength, q.w);
+            if (axisLength == 0f)
             {
                 axis = new float3(1f, 0f, 0f);
                 return;
@@ -547,7 +557,7 @@ namespace DCFApixels.DataMath
         {
             float fromLengthSq = LengthSq(from);
             float toLengthSq = LengthSq(to);
-            if (fromLengthSq <= FloatMinNormal || toLengthSq <= FloatMinNormal) { return quat.Identity; }
+            if (fromLengthSq <= FloatMinNormal || toLengthSq <= FloatMinNormal || !IsFinite(fromLengthSq) || !IsFinite(toLengthSq)) { return quat.Identity; }
 
             float3 f = from * RSqrt(fromLengthSq);
             float3 t = to * RSqrt(toLengthSq);

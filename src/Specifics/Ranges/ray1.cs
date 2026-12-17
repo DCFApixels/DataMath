@@ -55,14 +55,14 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             get { return DM.Min(a, b); }
             [IN(LINE)]
-            set { float currentMax = max; src = value; dir = currentMax - value; }
+            set { var line = new line1(this); line.min = value; this = new ray1(line); }
         }
         public float max
         {
             [IN(LINE)]
             get { return DM.Max(a, b); }
             [IN(LINE)]
-            set { float currentMin = min; dir = value - currentMin; src = currentMin; }
+            set { var line = new line1(this); line.max = value; this = new ray1(line); }
         }
         public float center
         {
@@ -86,8 +86,8 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region operators
-        [IN(LINE)] public static bool operator ==(ray1 a, ray1 b) { return a.Equals(b); }
-        [IN(LINE)] public static bool operator !=(ray1 a, ray1 b) { return !a.Equals(b); }
+        [IN(LINE)] public static bool operator ==(ray1 a, ray1 b) { return a.src == b.src && a.dir == b.dir; }
+        [IN(LINE)] public static bool operator !=(ray1 a, ray1 b) { return !(a == b); }
 
         [IN(LINE)] public static ray1 operator -(ray1 range, float v) { return new ray1(range.src - v, range.dir); }
         [IN(LINE)] public static ray1 operator +(ray1 range, float v) { return new ray1(range.src + v, range.dir); }
@@ -97,9 +97,9 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Other
-        [IN(LINE)] public override int GetHashCode() { return DM.AsInt(src) ^ DM.AsInt(dir); }
+        [IN(LINE)] public override int GetHashCode() { return unchecked((DM.Hash(src) * 397) ^ DM.Hash(dir)); }
         public override bool Equals(object o) { return o is ray1 target && Equals(target); }
-        [IN(LINE)] public bool Equals(ray1 a) { return src == a.src && dir == a.dir; }
+        [IN(LINE)] public bool Equals(ray1 a) { return this.src.Equals(a.src) && dir.Equals(a.dir); }
         [IN(LINE)] public override string ToString() { return $"{nameof(ray1)}({src}, {dir})"; }
         [IN(LINE)]
         public string ToString(string format, IFormatProvider formatProvider)

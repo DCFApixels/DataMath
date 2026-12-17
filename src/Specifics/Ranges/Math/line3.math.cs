@@ -14,7 +14,7 @@ namespace DCFApixels.DataMath
         public float3 To { [IN(LINE)] get { return b; } [IN(LINE)] set { b = value; } }
         public float3 Min { [IN(LINE)] get { return DM.Min(this); } }
         public float3 Max { [IN(LINE)] get { return DM.Max(this); } }
-        public float3 Center { [IN(LINE)] get { return (a + b) * 0.5f; } }
+        public float3 Center { [IN(LINE)] get { return center; } }
         public float Length { [IN(LINE)] get { return DM.Length(this); } }
         public float LengthSq { [IN(LINE)] get { return DM.LengthSq(this); } }
         public line3 Normalized { [IN(LINE)] get { return new line3(a, a + DM.NormalizeSafe(dir)); } }
@@ -27,9 +27,9 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Clamp/Repeat/PingPong/SmoothStep
-        [IN(LINE)] public static float3 Clamp(float3 a, line3 range) { return Clamp(a, range.From, range.To); }
-        [IN(LINE)] public static float3 Repeat(float3 a, line3 range) { return Repeat(a, range.From, range.To); }
-        [IN(LINE)] public static float3 PingPong(float3 a, line3 range) { return PingPong(a, range.From, range.To); }
+        [IN(LINE)] public static float3 Clamp(float3 a, line3 range) { return Clamp(a, range.Min, range.Max); }
+        [IN(LINE)] public static float3 Repeat(float3 a, line3 range) { return Repeat(a, range.Min, range.Max); }
+        [IN(LINE)] public static float3 PingPong(float3 a, line3 range) { return PingPong(a, range.Min, range.Max); }
         [IN(LINE)] public static float3 SmoothStep(line3 range, float3 a) { return SmoothStep(range.From, range.To, a); }
         #endregion
 
@@ -66,15 +66,16 @@ namespace DCFApixels.DataMath
         #region Real Value State Checks
         [IN(LINE)] public static bool3 IsNegative(line3 a) { return IsNegative(a.a); }
         [IN(LINE)] public static bool3 IsPositive(line3 a) { return IsPositive(a.a); }
-        [IN(LINE)] public static bool3 IsFinite(line3 a) { return IsFinite(a.a); }
-        [IN(LINE)] public static bool3 IsInfinity(line3 a) { return IsInfinity(a.a); }
-        [IN(LINE)] public static bool3 IsNegativeInfinity(line3 a) { return IsNegativeInfinity(a.a); }
-        [IN(LINE)] public static bool3 IsPositiveInfinity(line3 a) { return IsPositiveInfinity(a.a); }
+        [IN(LINE)] public static bool3 IsFinite(line3 a) { return IsFinite(a.a) & IsFinite(a.b); }
+        [IN(LINE)] public static bool3 IsNaN(line3 a) { return IsNaN(a.a) | IsNaN(a.b); }
+        [IN(LINE)] public static bool3 IsInfinity(line3 a) { return IsInfinity(a.a) | IsInfinity(a.b); }
+        [IN(LINE)] public static bool3 IsNegativeInfinity(line3 a) { return IsNegativeInfinity(a.a) | IsNegativeInfinity(a.b); }
+        [IN(LINE)] public static bool3 IsPositiveInfinity(line3 a) { return IsPositiveInfinity(a.a) | IsPositiveInfinity(a.b); }
         #endregion
 
         #region Space Converts
-        [IN(LINE)] public static line3 GammaToLinearSpace(line3 a) { const float Gamma = 2.2f; return new line3(Pow(a.a, Gamma), Pow(a.b, Gamma)); }
-        [IN(LINE)] public static line3 LinearToGammaSpace(line3 a) { const float InverseGamma = 1.0f / 2.2f; return new line3(Pow(a.a, InverseGamma), Pow(a.b, InverseGamma)); }
+        [IN(LINE)] public static line3 GammaToLinearSpace(line3 a) { return new line3(GammaToLinearSpace(a.a), GammaToLinearSpace(a.b)); }
+        [IN(LINE)] public static line3 LinearToGammaSpace(line3 a) { return new line3(LinearToGammaSpace(a.a), LinearToGammaSpace(a.b)); }
         [IN(LINE)] public static line3 Degrees(line3 radians) { return new line3(Degrees(radians.a), Degrees(radians.b)); }
         [IN(LINE)] public static line3 Radians(line3 degrees) { return new line3(Radians(degrees.a), Radians(degrees.b)); }
         #endregion
@@ -90,8 +91,8 @@ namespace DCFApixels.DataMath
         #region Other
         [IN(LINE)] public static line3 Reverse(line3 a) { return new line3(a.b, a.a); }
         [IN(LINE)] public static float3 GetPoint(line3 line, float distance) { return line.a + line.dir * distance; }
-        [IN(LINE)] public static bool Contains(line3 line, float3 point, float tolerance = 0.0001f) { return Contains(new ray3(line), point, tolerance); }
-        [IN(LINE)] public static float3 ProjectPoint(line3 line, float3 point) { return line.a + Project(point - line.a, line.dir); }
+        [IN(LINE)] public static bool Contains(line3 line, float3 point, float tolerance = 0.0001f) { return ContainsSegment((double3)line.b - line.a, (double3)point - line.a, tolerance); }
+        [IN(LINE)] public static float3 ProjectPoint(line3 line, float3 point) { return ProjectPoint(new ray3(line), point); }
         [IN(LINE)] public static line3 Expand(line3 line, float amount) { return new line3(Expand(new ray3(line), amount)); }
         #endregion
     }

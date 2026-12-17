@@ -10,11 +10,11 @@ namespace DCFApixels.DataMath
     public partial struct intray1
     {
         #region Length/Normalized
-        public int From { [IN(LINE)] get { return src; } [IN(LINE)] set { dir -= value - src; src = value; } }
-        public int To { [IN(LINE)] get { return src + dir; } [IN(LINE)] set { dir -= (To - value); } }
+        public int From { [IN(LINE)] get { return a; } [IN(LINE)] set { a = value; } }
+        public int To { [IN(LINE)] get { return b; } [IN(LINE)] set { b = value; } }
         public int Min { [IN(LINE)] get { return DM.Min(this); } }
         public int Max { [IN(LINE)] get { return DM.Max(this); } }
-        public float Center { [IN(LINE)] get { return src + dir / 2f; } }
+        public float Center { [IN(LINE)] get { return center; } }
         public float Length { [IN(LINE)] get { return DM.Length(this); } }
         public int LengthSq { [IN(LINE)] get { return DM.LengthSq(this); } }
         public ray1 Normalized { [IN(LINE)] get { return new ray1(src, DM.NormalizeSafe(dir)); } }
@@ -32,7 +32,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Length/Distance/Normalize
-        [IN(LINE)] public static float Length(intray1 a) { return Sqrt(LengthSq(a)); }
+        [IN(LINE)] public static float Length(intray1 a) { return Length((float)a.dir); }
         [IN(LINE)] public static int LengthSq(intray1 a) { return LengthSq(a.dir); }
         #endregion
 
@@ -40,14 +40,14 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static intray1 Reverse(intray1 a) { return new intray1(a.src + a.dir, -a.dir); }
         [IN(LINE)] public static int GetPoint(intray1 ray, int distance) { return ray.src + ray.dir * distance; }
         [IN(LINE)] public static bool Contains(intray1 range, int a) { return a >= range.Min && a <= range.Max; }
-        [IN(LINE)] public static int ProjectPoint(intray1 ray, int point) { return point; }
-        [IN(LINE)] public static float UnLerpProjected(intray1 ray, int point) { return UnLerpProjected(new ray1(ray), point); }
+        [IN(LINE)] public static int ProjectPoint(intray1 ray, int point) { return ray.dir == 0 ? ray.src : point; }
+        [IN(LINE)] public static float UnLerpProjected(intray1 ray, int point) { return ray.dir == 0 ? 0f : ((long)point - ray.src) / (float)ray.dir; }
         [IN(LINE)] public static float UnLerpProjected(intray1 ray, float point) { return UnLerpProjected(new ray1(ray), point); }
         [IN(LINE)] public static float ClosestPoint(intray1 ray, int point) { return ClosestPoint(ray, (float)point); }
         [IN(LINE)] public static float ClosestPoint(intray1 ray, float point) { return ray.dir == 0 ? ray.src : point; }
         [IN(LINE)] public static float ClosestPointClamp(intray1 ray, int point) { return ClosestPointClamp(ray, (float)point); }
         [IN(LINE)] public static float ClosestPointClamp(intray1 ray, float point) { return Clamp(point, ray.Min, ray.Max); }
-        [IN(LINE)] public static bool ContainsProjected(intray1 ray, int point) { return ContainsProjected(ray, (float)point); }
+        [IN(LINE)] public static bool ContainsProjected(intray1 ray, int point) { return Contains(ray, point); }
         [IN(LINE)] public static bool ContainsProjected(intray1 ray, float point, float tolerance = 0.0001f) { return point >= ray.Min - tolerance && point <= ray.Max + tolerance; }
         [IN(LINE)] public static bool ContainsProjected(intray1 a, intray1 b, float tolerance = 0.0001f) { return ContainsProjected(new ray1(a), new ray1(b), tolerance); }
         [IN(LINE)] public static bool OverlapsProjected(intray1 a, intray1 b, float tolerance = 0.0001f) { return OverlapsProjected(new ray1(a), new ray1(b), tolerance); }

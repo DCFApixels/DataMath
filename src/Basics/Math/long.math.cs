@@ -15,7 +15,7 @@ namespace DCFApixels.DataMath
     public static partial class DM // long
     {
         #region Abs/Sign
-        [IN(LINE)] public static long Abs(long a) { return Max(-a, a); }
+        [IN(LINE)] public static long Abs(long a) { return a < 0 ? unchecked(-a) : a; }
         [IN(LINE)] public static long Sign(long a) { return (a > 0 ? 1 : 0) - (a < 0 ? 1 : 0); }
         #endregion
 
@@ -32,14 +32,38 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static long Repeat(long a, long length)
         {
-            if (length < 0) { return 0; }
+            if (length <= 0) return 0;
             long mod = a % length;
             return mod < 0 ? mod + length : mod;
         }
-        [IN(LINE)] public static long Repeat(long a, long min, long max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static long Repeat(long a, long min, long max)
+        {
+            if (max <= min) return min;
+            // Unsigned distances cover the full interval even across the signed limits.
+            unchecked
+            {
+                ulong width = (ulong)(max - min);
+                if (a >= min) return min + (long)((ulong)(a - min) % width);
+                ulong remainder = (ulong)(min - a) % width;
+                return remainder == 0 ? min : max - (long)remainder;
+            }
+        }
 
-        [IN(LINE)] public static long PingPong(long a, long length) { return length - Abs(Repeat(a, length * 2) - length); }
-        [IN(LINE)] public static long PingPong(long a, long min, long max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static long PingPong(long a, long length)
+        {
+            if (length <= 0) return 0;
+            ulong offset = unchecked((ulong)(a < 0 ? -a : a));
+            return (long)PingPong(offset, (ulong)length);
+        }
+        [IN(LINE)] public static long PingPong(long a, long min, long max)
+        {
+            if (max <= min) return min;
+            unchecked
+            {
+                ulong offset = (ulong)(a >= min ? a - min : min - a);
+                return min + (long)PingPong(offset, (ulong)(max - min));
+            }
+        }
         #endregion
 
         #region All/Any
@@ -49,9 +73,9 @@ namespace DCFApixels.DataMath
 
         #region Min/Max/Sum
         [IN(LINE)] public static long Max(long a, long b) { return a > b ? a : b; }
-        [IN(LINE)] public static long AbsMax(long a, long b) { return InternalMath.Abs(a) > InternalMath.Abs(b) ? a : b; }
+        [IN(LINE)] public static long AbsMax(long a, long b) { return unchecked((ulong)Abs(a)) > unchecked((ulong)Abs(b)) ? a : b; }
         [IN(LINE)] public static long Min(long a, long b) { return a < b ? a : b; }
-        [IN(LINE)] public static long AbsMin(long a, long b) { return InternalMath.Abs(a) < InternalMath.Abs(b) ? a : b; }
+        [IN(LINE)] public static long AbsMin(long a, long b) { return unchecked((ulong)Abs(a)) < unchecked((ulong)Abs(b)) ? a : b; }
         [IN(LINE)] public static long CMax(long a) { return a; }
         [IN(LINE)] public static long CAbsMax(long a) { return a; }
         [IN(LINE)] public static long CMin(long a) { return a; }
@@ -60,10 +84,15 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Pow2
-        [IN(LINE)] public static long CeilPow2(long value) { unchecked { return (long)CeilPow2((ulong)value); } }
-        [IN(LINE)] public static long FloorPow2(long value) { unchecked { return (long)FloorPow2((ulong)value); } }
-        [IN(LINE)] public static long RoundPow2(long value) { unchecked { return (long)RoundPow2((ulong)value); } }
-        [IN(LINE)] public static bool IsPow2(long value) { return (value & (value - 1)) == 0; }
+        [IN(LINE)] public static long CeilPow2(long value) { return value <= 0 || value > (long.MaxValue >> 1) + 1 ? 0 : (long)CeilPow2((ulong)value); }
+        [IN(LINE)] public static long FloorPow2(long value) { return value <= 0 ? 0 : (long)FloorPow2((ulong)value); }
+        [IN(LINE)] public static long RoundPow2(long value)
+        {
+            if (value <= 0) return 0;
+            const long largest = (long.MaxValue >> 1) + 1;
+            return value >= largest ? largest : (long)RoundPow2((ulong)value);
+        }
+        [IN(LINE)] public static bool IsPow2(long value) { return value > 0 && (value & (value - 1)) == 0; }
         #endregion
 
         #region Length/Normalize/Distance
@@ -82,9 +111,19 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static bool Contains<T>(T[] array, long index) { return index >= 0 && index < array.LongLength; }
 
         [IN(LINE)] public static bool Contains(long rangePos, long rangeSize, long pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Contains(long rangePos, long rangeSize, long pos, long size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool Contains(long rangePos, long rangeSize, long pos, long size)
+        {
+            return size >= 0 && size <= rangeSize && pos >= rangePos &&
+                unchecked((ulong)(pos - rangePos)) <= (ulong)(rangeSize - size);
+        }
         [IN(LINE)] public static bool Overlaps(long rangePos, long rangeSize, long pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Overlaps(long rangePos, long rangeSize, long pos, long size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool Overlaps(long rangePos, long rangeSize, long pos, long size)
+        {
+            if (size <= 0 || rangeSize <= 0) return false;
+            return pos >= rangePos
+                ? unchecked((ulong)(pos - rangePos)) < (ulong)rangeSize
+                : unchecked((ulong)(rangePos - pos)) < (ulong)size;
+        }
         #endregion
 
 
@@ -99,7 +138,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static long CMax(long a, long b, long c, long d) { return Max(Max(a, b), Max(c, d)); }
         [IN(LINE)] public static long CMax(long a, long b, long c, long d, long e) { return Max(CMax(a, b, c, d), e); }
         [IN(LINE)] public static long CMax(long a, long b, long c, long d, long e, long f) { return Max(CMax(a, b, c, d), Max(e, f)); }
-        [IN(LINE)] public static long CMax(long a, long b, long c, long d, long e, long f, long g) { return Max(CMax(a, b, c, d), Max(Max(a, b), c)); }
+        [IN(LINE)] public static long CMax(long a, long b, long c, long d, long e, long f, long g) { return Max(CMax(a, b, c, d), CMax(e, f, g)); }
         [IN(LINE)] public static long CMax(long a, long b, long c, long d, long e, long f, long g, long h) { return Max(CMax(a, b, c, d), CMax(e, f, g, h)); }
 
         [IN(LINE)] public static long CAbsMax(long a, long b) { return AbsMax(a, b); }
@@ -107,7 +146,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d) { return AbsMax(AbsMax(a, b), AbsMax(c, d)); }
         [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d, long e) { return AbsMax(CAbsMax(a, b, c, d), e); }
         [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d, long e, long f) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(e, f)); }
-        [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d, long e, long f, long g) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(AbsMax(a, b), c)); }
+        [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d, long e, long f, long g) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g)); }
         [IN(LINE)] public static long CAbsMax(long a, long b, long c, long d, long e, long f, long g, long h) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g, h)); }
 
         [IN(LINE)] public static long CMin(long a, long b) { return Min(a, b); }
@@ -115,7 +154,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static long CMin(long a, long b, long c, long d) { return Min(Min(a, b), Min(c, d)); }
         [IN(LINE)] public static long CMin(long a, long b, long c, long d, long e) { return Min(CMin(a, b, c, d), e); }
         [IN(LINE)] public static long CMin(long a, long b, long c, long d, long e, long f) { return Min(CMin(a, b, c, d), Min(e, f)); }
-        [IN(LINE)] public static long CMin(long a, long b, long c, long d, long e, long f, long g) { return Min(CMin(a, b, c, d), Min(Min(a, b), c)); }
+        [IN(LINE)] public static long CMin(long a, long b, long c, long d, long e, long f, long g) { return Min(CMin(a, b, c, d), CMin(e, f, g)); }
         [IN(LINE)] public static long CMin(long a, long b, long c, long d, long e, long f, long g, long h) { return Min(CMin(a, b, c, d), CMin(e, f, g, h)); }
 
         [IN(LINE)] public static long CAbsMin(long a, long b) { return AbsMin(a, b); }
@@ -123,7 +162,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d) { return AbsMin(AbsMin(a, b), AbsMin(c, d)); }
         [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d, long e) { return AbsMin(CAbsMin(a, b, c, d), e); }
         [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d, long e, long f) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(e, f)); }
-        [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d, long e, long f, long g) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(AbsMin(a, b), c)); }
+        [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d, long e, long f, long g) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g)); }
         [IN(LINE)] public static long CAbsMin(long a, long b, long c, long d, long e, long f, long g, long h) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g, h)); }
 
 
@@ -233,7 +272,7 @@ namespace DCFApixels.DataMath
             long bits = 0;
             for (int i = 0; i < v.Count; i++)
             {
-                bits ^= Hash(v[i]);
+                bits = unchecked(bits * 16777619 ^ Hash(v[i]));
             }
             return bits;
         }

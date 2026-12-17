@@ -20,24 +20,24 @@ namespace DCFApixels.DataMath.Unity.Editors
         private ColorUsageAttribute _colorUsageAttribute;
         protected override void OnInit(FieldInfo fieldInfo, SerializedProperty property)
         {
-            _colorUsageAttribute = fieldInfo.GetCustomAttribute<ColorUsageAttribute>();
+            _colorUsageAttribute = fieldInfo?.GetCustomAttribute<ColorUsageAttribute>();
         }
         protected override void DrawLine(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (Error && FieldCount > 4)
+            if (FieldCount < 3)
             {
                 EditorGUI.LabelField(position, "ERROR");
                 return;
             }
-            EditorGUIUtility.labelWidth = 0f;
+
 
             bool x = true;
             int depth = property.depth;
             Color color = new Color(0, 0, 0, 1);
 
-            var propertyClone = property.Copy();
+            using var propertyClone = property.Copy();
             var i = 0;
-            while (property.Next(x))
+            while (property.NextVisible(x))
             {
                 if (property.depth <= depth || i >= 4) { break; }
 
@@ -55,15 +55,14 @@ namespace DCFApixels.DataMath.Unity.Editors
                 IsHDR = _colorUsageAttribute.hdr;
             }
             EditorGUI.BeginChangeCheck();
-            TmpLabel.text = "";
-            color = EditorGUI.ColorField(position, TmpLabel, color, true, i == 4 && isShowAlpha, IsHDR);
+            color = EditorGUI.ColorField(position, GUIContent.none, color, true, i == 4 && isShowAlpha, IsHDR);
 
             if (EditorGUI.EndChangeCheck())
             {
                 x = true;
                 depth = propertyClone.depth;
                 i = 0;
-                while (propertyClone.Next(x))
+                while (propertyClone.NextVisible(x))
                 {
                     if (propertyClone.depth <= depth || i >= 4) { break; }
 
@@ -72,7 +71,6 @@ namespace DCFApixels.DataMath.Unity.Editors
                     x = false;
                     i++;
                 }
-                propertyClone.serializedObject.ApplyModifiedProperties();
             }
         }
     }

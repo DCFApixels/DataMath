@@ -185,60 +185,7 @@ namespace DCFApixels.DataMath.Easing
         {
             switch ((EaseInternal)ease)
             {
-                default:
-                // None
-                case EaseInternal.InNone:
-                case EaseInternal.OutNone:
-                case EaseInternal.InOutNone:
-                case EaseInternal.OutInNone: return 0f;
-
-                // Linear
-                case EaseInternal.InLinear:
-                case EaseInternal.OutLinear:
-                case EaseInternal.InOutLinear:
-                case EaseInternal.OutInLinear: return t;
-
-                // Sine
-                case EaseInternal.InSine: return InSine(t);
-                case EaseInternal.OutSine: return OutSine(t);
-                case EaseInternal.InOutSine: return InOutSine(t);
-                case EaseInternal.OutInSine: return OutInSine(t);
-
-                // Quad
-                case EaseInternal.InQuad: return InQuad(t);
-                case EaseInternal.OutQuad: return OutQuad(t);
-                case EaseInternal.InOutQuad: return InOutQuad(t);
-                case EaseInternal.OutInQuad: return OutInQuad(t);
-
-                // Cubic
-                case EaseInternal.InCubic: return InCubic(t);
-                case EaseInternal.OutCubic: return OutCubic(t);
-                case EaseInternal.InOutCubic: return InOutCubic(t);
-                case EaseInternal.OutInCubic: return OutInCubic(t);
-
-                // Quart
-                case EaseInternal.InQuart: return InQuart(t);
-                case EaseInternal.OutQuart: return OutQuart(t);
-                case EaseInternal.InOutQuart: return InOutQuart(t);
-                case EaseInternal.OutInQuart: return OutInQuart(t);
-
-                // Quint
-                case EaseInternal.InQuint: return InQuint(t);
-                case EaseInternal.OutQuint: return OutQuint(t);
-                case EaseInternal.InOutQuint: return InOutQuint(t);
-                case EaseInternal.OutInQuint: return OutInQuint(t);
-
-                // Expo
-                case EaseInternal.InExpo: return InExpo(t);
-                case EaseInternal.OutExpo: return OutExpo(t);
-                case EaseInternal.InOutExpo: return InOutExpo(t);
-                case EaseInternal.OutInExpo: return OutInExpo(t);
-
-                // Circ
-                case EaseInternal.InCirc: return InCirc(t);
-                case EaseInternal.OutCirc: return OutCirc(t);
-                case EaseInternal.InOutCirc: return InOutCirc(t);
-                case EaseInternal.OutInCirc: return OutInCirc(t);
+                default: return Evaluate(ease, t);
 
                 // Elastic
                 case EaseInternal.InElastic: return InElastic(t, amplitude, period);
@@ -331,49 +278,28 @@ namespace DCFApixels.DataMath.Easing
         #endregion
 
         #region Back
-        [IN(LINE)]
-        public static float InBack(float t)
-        {
-            return (t * t) * ((2.70158f * t) - 1.70158f);
-        }
-        [IN(LINE)]
-        public static float OutBack(float t)
-        {
-            return ((t -= 1) * t) * ((2.70158f * t) + 1.70158f) + 1;
-        }
-        [IN(LINE)]
-        public static float InOutBack(float t)
-        {
-            return ((t *= 2) < 1)
-                ? ((t * t) * ((3.5949095f * t) - 2.5949095f)) * 0.5f
-                : ((t -= 2) * t * (3.5949095f * t + 2.5949095f) + 2) * 0.5f;
-        }
-        [IN(LINE)]
-        public static float OutInBack(float t)
-        {
-            return t < 0.5f
-                ? OutBack(t * 2f) * 0.5f
-                : 0.5f + InBack((t - 0.5f) * 2f) * 0.5f;
-        }
+        [IN(LINE)] public static float InBack(float t) { return InBack(t, DefaultEaseAmplitude); }
+        [IN(LINE)] public static float OutBack(float t) { return OutBack(t, DefaultEaseAmplitude); }
+        [IN(LINE)] public static float InOutBack(float t) { return InOutBack(t, DefaultEaseAmplitude); }
+        [IN(LINE)] public static float OutInBack(float t) { return OutInBack(t, DefaultEaseAmplitude); }
 
-        // Extended
         [IN(LINE)]
         public static float InBack(float t, float amplitude = DefaultEaseAmplitude)
         {
-            return (amplitude + 1) * t * t * t - amplitude * t * t;
+            return t * t * (t + amplitude * (t - 1f));
         }
         [IN(LINE)]
         public static float OutBack(float t, float amplitude = DefaultEaseAmplitude)
         {
-            return 1 + (amplitude + 1) * InCubic(t - 1) + amplitude * InQuad(t - 1);
+            return 1f - InBack(1f - t, amplitude);
         }
         [IN(LINE)]
         public static float InOutBack(float t, float amplitude = DefaultEaseAmplitude)
         {
-            float n1 = amplitude + 0.70158f;
+            float overshoot = amplitude * 1.525f;
             return t < 0.5f
-                ? Pow(2 * t, 2) * ((n1 + 1) * 2 * t - n1) / 2
-                : (Pow(2 * t - 2, 2) * ((n1 + 1) * (t * 2 - 2) + n1) + 2) / 2;
+                ? InBack(2f * t, overshoot) * 0.5f
+                : 1f - InBack(2f - 2f * t, overshoot) * 0.5f;
         }
         [IN(LINE)]
         public static float OutInBack(float t, float amplitude = DefaultEaseAmplitude)
@@ -388,10 +314,7 @@ namespace DCFApixels.DataMath.Easing
         [IN(LINE)]
         public static float InElastic(float t)
         {
-            //const float c4 = 2 * PI / 3;
-            if (t == 0) { return 0; }
-            if (t == 1) { return 1; }
-            return -((Pow(2.0f, (10.0f * (t -= 1))) * Sin((t - 0.075f) * PI * 2.0f * 3.3333f)));
+            return InElastic(t, 1f, DefaultEasePeriod);
         }
         [IN(LINE)]
         public static float OutElastic(float t)
@@ -425,20 +348,12 @@ namespace DCFApixels.DataMath.Easing
         {
             if (t == 0) { return 0; }
             if (t == 1) { return 1; }
-            period = Max(1e-37f, period);
+            if (!IsFinite(period) || period <= 0f) { period = DefaultEasePeriod; }
+            if (!IsFinite(amplitude) || amplitude < 1f) { amplitude = 1f; }
 
-            float shift;
-            if (amplitude < 1)
-            {
-                amplitude = 1;
-                shift = period * 0.25f;
-            }
-            else
-            {
-                shift = period / TAU * Asin(1 / amplitude);
-            }
-
-            return Pow(2, 10 * (t -= 1)) * Sin((t + shift) * TAU / period) * amplitude;
+            float phase = amplitude == 1f ? PI * 0.5f : Asin(1f / amplitude);
+            float offset = t - 1f;
+            return -amplitude * Pow(2f, 10f * offset) * Sin(offset * TAU / Max(1e-37f, period) - phase);
         }
         [IN(LINE)]
         public static float OutElastic(float time, float amplitude = DefaultEaseAmplitude, float period = DefaultEasePeriod)
@@ -457,7 +372,7 @@ namespace DCFApixels.DataMath.Easing
         {
             return time < 0.5f
                 ? OutElastic(time * 2f, amplitude, period) * 0.5f
-                : 0.5f + InElastic((time - 1f * 0.5f) * 2f, amplitude, period) * 0.5f;
+                : 0.5f + InElastic((time - 0.5f) * 2f, amplitude, period) * 0.5f;
         }
         #endregion
 
@@ -490,38 +405,30 @@ namespace DCFApixels.DataMath.Easing
         }
 
         // Extended
+        /// <summary>Amplitude is a percentage from zero to one hundred. Period controls the number of full bounces.</summary>
         [IN(LINE)]
         public static float InBounce(float t, float amplitude = DefaultEaseAmplitude, float period = DefaultEasePeriod)
         {
-            period = Max(1e-05f, period);
-            period = Floor(1f / period + 1) - 1; //to segmentCount - 1
-            if (period <= 0) { return ParabolicBounce(t * 0.5f, 1f); }
+            if (t <= 0f) { return 0f; }
+            if (t >= 1f) { return 1f; }
+            if (!IsFinite(period) || period <= 0f) { period = DefaultEasePeriod; }
+            float count = Floor(1f / Max(1e-05f, period));
+            if (count == 0f) { return ParabolicBounce(t * 0.5f, 1f); }
 
-            amplitude *= 0.01f;
-            if (amplitude == 1)
-            {
-                return ParabolicBounce(Repeat(t * period, 1), 1f);
-            }
-            float a = 1 - amplitude;
-            float b = 1 + amplitude;
+            float gain = IsFinite(amplitude) ? Clamp01(amplitude * 0.01f) : 0f;
+            float growth = 1f - gain;
+            float fullWidth = count + growth * (count - 1f) * count * 0.5f;
+            float finalWidth = (1f + growth * count) * 0.5f;
+            float position = t * (fullWidth + finalWidth);
 
-            // 0 -> (segmentCount - 1)
-            float prevLength = period + a * (period - 1) * period * 0.5f;
-            // segmentCount
-            float lastLength = (1 + a * period) * 0.5f;
-
-            t = t < 0 ? 0 : t * (prevLength + lastLength);
-
-            float c = -2 * t;
-            float discriminant = b * b - 4 * a * c;
-            float segmentIndexExact = (-b + Sqrt(discriminant)) / (2 * a);
-
-            float segmentIndex = Floor(segmentIndexExact);
-            float segmentStart = segmentIndex + a * (segmentIndex - 1) * segmentIndex * 0.5f;
-            float segmentWidth = 1 + a * segmentIndex;
-
-            float h = CalculateBounceHeight(segmentIndex, period - 0.5f, amplitude);
-            return ParabolicBounce((t - segmentStart) / segmentWidth, h);
+            // Solve for the segment index without dividing by growth, which is zero at 100%.
+            float b = 1f + gain;
+            float index = Floor(4f * position / (Sqrt(b * b + 8f * growth * position) + b));
+            index = Min(index, count);
+            float start = index + growth * (index - 1f) * index * 0.5f;
+            float width = 1f + growth * index;
+            float height = index == count ? 1f : Pow(gain, 1f - index / count);
+            return ParabolicBounce(Clamp01((position - start) / width), height);
         }
         [IN(LINE)]
         public static float OutBounce(float t, float amplitude = DefaultEaseAmplitude, float period = DefaultEasePeriod)
@@ -548,14 +455,24 @@ namespace DCFApixels.DataMath.Easing
         {
             return 4 * height * t * (1 - t);
         }
-        [IN(LINE)]
-        private static float CalculateBounceHeight(float bounce, float totalBounces, float amplitude)
-        {
-            float progress = bounce / (totalBounces + 0.5f);
-            return Pow(amplitude, 1 - progress);
-        }
         #endregion
 
+
+        // External enums may use any integral backing type. Read only the bytes the enum owns.
+        [IN(LINE)]
+        private static unsafe int ReadEaseCode<T>(T value) where T : unmanaged, System.Enum
+        {
+            switch (sizeof(T))
+            {
+                case 1: return *(byte*)&value;
+                case 2: return *(ushort*)&value;
+                case 4: return *(int*)&value;
+                case 8:
+                    ulong code = *(ulong*)&value;
+                    return code <= int.MaxValue ? (int)code : -1;
+                default: return -1;
+            }
+        }
 
         #region Convert DOTween
         public static int ToDOTweenEase(this Ease ease)
@@ -630,18 +547,18 @@ namespace DCFApixels.DataMath.Easing
                 case EaseInternal.OutInBounce: return (int)DOTweenEaseLayout.InOutBounce;
             }
         }
-        public static unsafe Ease FromDOTweenEase<T>(T easeRaw) where T : unmanaged, System.Enum
+        public static Ease FromDOTweenEase<T>(T easeRaw) where T : unmanaged, System.Enum
         {
-            DOTweenEaseLayout ease = *(DOTweenEaseLayout*)&easeRaw;
+            DOTweenEaseLayout ease = (DOTweenEaseLayout)ReadEaseCode(easeRaw);
             switch (ease)
             {
                 default:
                 case DOTweenEaseLayout.None: return Ease.Linear;
                 case DOTweenEaseLayout.Linear: return Ease.Linear;
 
-                case DOTweenEaseLayout.InSine: return Ease.Linear;
-                case DOTweenEaseLayout.OutSine: return Ease.Linear;
-                case DOTweenEaseLayout.InOutSine: return Ease.Linear;
+                case DOTweenEaseLayout.InSine: return Ease.InSine;
+                case DOTweenEaseLayout.OutSine: return Ease.OutSine;
+                case DOTweenEaseLayout.InOutSine: return Ease.InOutSine;
 
                 case DOTweenEaseLayout.InQuad: return Ease.InQuad;
                 case DOTweenEaseLayout.OutQuad: return Ease.OutQuad;
@@ -790,17 +707,17 @@ namespace DCFApixels.DataMath.Easing
                 case EaseInternal.OutInBounce: return (int)LitMotionEaseLayout.InOutBounce;
             }
         }
-        public static unsafe Ease FromLitMotionEase<T>(T easeRaw) where T : unmanaged, System.Enum
+        public static Ease FromLitMotionEase<T>(T easeRaw) where T : unmanaged, System.Enum
         {
-            LitMotionEaseLayout ease = *(LitMotionEaseLayout*)&easeRaw;
+            LitMotionEaseLayout ease = (LitMotionEaseLayout)ReadEaseCode(easeRaw);
             switch (ease)
             {
                 default:
                 case LitMotionEaseLayout.Linear: return Ease.Linear;
 
-                case LitMotionEaseLayout.InSine: return Ease.Linear;
-                case LitMotionEaseLayout.OutSine: return Ease.Linear;
-                case LitMotionEaseLayout.InOutSine: return Ease.Linear;
+                case LitMotionEaseLayout.InSine: return Ease.InSine;
+                case LitMotionEaseLayout.OutSine: return Ease.OutSine;
+                case LitMotionEaseLayout.InOutSine: return Ease.InOutSine;
 
                 case LitMotionEaseLayout.InQuad: return Ease.InQuad;
                 case LitMotionEaseLayout.OutQuad: return Ease.OutQuad;
@@ -930,10 +847,12 @@ namespace DCFApixels.DataMath.Easing
         private static AnimationCurve _unityCurveInOutBounce;
         private static AnimationCurve _unityCurveOutInBounce;
 
+        /// <summary>Creates an editable copy of the cached approximation.</summary>
         public static AnimationCurve CreateUnityCurve(this Ease ease)
         {
             return new AnimationCurve(ease.ToUnityCurve().keys);
         }
+        /// <summary>Returns a shared approximation. Use CreateUnityCurve before editing its keys.</summary>
         public static AnimationCurve ToUnityCurve(this Ease ease)
         {
             switch ((EaseInternal)ease)
@@ -943,7 +862,7 @@ namespace DCFApixels.DataMath.Easing
                 case EaseInternal.InNone:
                 case EaseInternal.OutNone:
                 case EaseInternal.InOutNone:
-                case EaseInternal.OutInNone: return _unityCurveNone ??= AnimationCurve.Linear(0, 0, 0, 0);
+                case EaseInternal.OutInNone: return _unityCurveNone ??= AnimationCurve.Linear(0, 0, 1, 0);
 
                 // Linear
                 case EaseInternal.InLinear:
@@ -1028,7 +947,7 @@ namespace DCFApixels.DataMath.Internal
         InNone = EaseInOutType.In,
         OutNone = EaseInOutType.Out,
         InOutNone = EaseInOutType.InOut,
-        OutInNone = EaseInOutType.InOut + 1, // preserved EaseInOutType.OutIn
+        OutInNone = EaseInOutType.OutIn,
 
         InLinear = EaseType.Linear | InNone,
         OutLinear = EaseType.Linear | OutNone,

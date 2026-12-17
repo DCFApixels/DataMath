@@ -57,9 +57,7 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             set
             {
-                var currentMax = DM.Max(a, b);
-                a = value;
-                b = currentMax;
+                if (a > b) { b = value; } else { a = value; }
             }
         }
         public int max
@@ -69,15 +67,13 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             set
             {
-                var currentMin = DM.Min(a, b);
-                a = currentMin;
-                b = value;
+                if (a > b) { a = value; } else { b = value; }
             }
         }
         public float center
         {
             [IN(LINE)]
-            get { return (a + b) * 0.5f; }
+            get { return ((long)a + b) * 0.5f; }
         }
         bool IRangeN.IsVectorN { [IN(LINE)] get { return false; } }
         object IRangeN.GetSrcRaw() { return src; }
@@ -108,7 +104,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Other
-        [IN(LINE)] public override int GetHashCode() { return DM.Hash(a) ^ DM.Hash(b); }
+        [IN(LINE)] public override int GetHashCode() { return unchecked((DM.Hash(a) * 397) ^ DM.Hash(b)); }
         public override bool Equals(object o) { return o is intline1 target && Equals(target); }
         [IN(LINE)] public bool Equals(intline1 a) { return this.a == a.a && b == a.b; }
         [IN(LINE)] public override string ToString() { return $"{nameof(intline1)}({a}, {b})"; }

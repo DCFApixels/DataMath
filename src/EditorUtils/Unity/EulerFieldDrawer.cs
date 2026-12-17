@@ -8,6 +8,7 @@ namespace DCFApixels.DataMath.Unity.Editors
     [CustomPropertyDrawer(typeof(EulerFieldAttribute))]
     public class EulerFieldDrawer : VectorFieldDrawerBase<EulerFieldAttribute>
     {
+        protected override bool IsCompound => true;
         protected override bool IsHideDefaultDraw
         {
             get
@@ -18,20 +19,20 @@ namespace DCFApixels.DataMath.Unity.Editors
         }
         protected override void DrawLine(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (Error && FieldCount > 4)
+            if (FieldCount != 4)
             {
                 EditorGUI.LabelField(position, "ERROR");
                 return;
             }
-            EditorGUIUtility.labelWidth = 0f;
+
 
             bool x = true;
             int depth = property.depth;
             Quaternion quat = default;
 
-            var propertyClone = property.Copy();
+            using var propertyClone = property.Copy();
             var i = 0;
-            while (property.Next(x))
+            while (property.NextVisible(x))
             {
                 if (property.depth <= depth || i >= 4) { break; }
 
@@ -44,7 +45,7 @@ namespace DCFApixels.DataMath.Unity.Editors
             Vector3 euler = quat.eulerAngles;
 
             EditorGUI.BeginChangeCheck();
-            euler = EditorGUI.Vector3Field(position, "", euler);
+            euler = EditorGUI.Vector3Field(position, GUIContent.none, euler);
 
             if (EditorGUI.EndChangeCheck())
             {
@@ -52,7 +53,7 @@ namespace DCFApixels.DataMath.Unity.Editors
                 x = true;
                 depth = propertyClone.depth;
                 i = 0;
-                while (propertyClone.Next(x))
+                while (propertyClone.NextVisible(x))
                 {
                     if (propertyClone.depth <= depth || i >= 4) { break; }
 
@@ -61,7 +62,6 @@ namespace DCFApixels.DataMath.Unity.Editors
                     x = false;
                     i++;
                 }
-                propertyClone.serializedObject.ApplyModifiedProperties();
             }
         }
     }

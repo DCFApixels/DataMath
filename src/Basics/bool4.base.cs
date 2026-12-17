@@ -73,7 +73,7 @@ namespace DCFApixels.DataMath
             get
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (bool4* array = &this) { return ((bool*)array)[index]; }
             }
@@ -81,7 +81,7 @@ namespace DCFApixels.DataMath
             set
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (bool* array = &x) { array[index] = value; }
             }
@@ -335,9 +335,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public bool4(ReadOnlySpan<bool> values)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
             if (values.Length < Count) { Throw.ArgumentOutOfRange(nameof(values)); }
-#endif
             x = values[0]; y = values[1]; z = values[2]; w = values[3];
         }
         [IN(LINE)] public void Deconstruct(out bool x, out bool y, out bool z, out bool w) { x = this.x; y = this.y; z = this.z; w = this.w; }
@@ -1939,10 +1937,14 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public void CopyTo(Span<bool> destination)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-            if (destination.Length < Count) { Throw.ArgumentDestinationTooShort(); }
-#endif
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<bool> destination)
+        {
+            if (destination.Length < Count) return false;
             destination[0] = x; destination[1] = y; destination[2] = z; destination[3] = w;
+            return true;
         }
         [IN(LINE)] public override int GetHashCode() => DM.Hash(this);
         public override bool Equals(object o) => o is bool4 target && Equals(target);
@@ -1957,7 +1959,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<bool, bool4> GetEnumerator() { return new VectorEnumerator<bool, bool4>(this); }
+        public VectorEnumerator<bool, bool4> GetEnumerator() { return new VectorEnumerator<bool, bool4>(this); }
         VectorEnumerator<bool, bool4> IEnumerableVector<bool, bool4>.GetEnumerator() { return new VectorEnumerator<bool, bool4>(this); }
         IEnumerator<bool> IEnumerable<bool>.GetEnumerator() { return new VectorEnumerator<bool, bool4>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<bool, bool4>(this); }

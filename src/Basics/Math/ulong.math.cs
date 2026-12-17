@@ -29,11 +29,27 @@ namespace DCFApixels.DataMath
             return a;
         }
 
-        [IN(LINE)] public static ulong Repeat(ulong a, ulong length) { return a % length; }
-        [IN(LINE)] public static ulong Repeat(ulong a, ulong min, ulong max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static ulong Repeat(ulong a, ulong length) { return length == 0 ? 0 : a % length; }
+        [IN(LINE)] public static ulong Repeat(ulong a, ulong min, ulong max)
+        {
+            if (max <= min) return min;
+            ulong width = max - min;
+            if (a >= min) return min + (a - min) % width;
+            ulong remainder = (min - a) % width;
+            return remainder == 0 ? min : max - remainder;
+        }
 
-        [IN(LINE)] public static ulong PingPong(ulong a, ulong length) { return length - Abs(Repeat(a, length * 2) - length); }
-        [IN(LINE)] public static ulong PingPong(ulong a, ulong min, ulong max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static ulong PingPong(ulong a, ulong length)
+        {
+            if (length == 0) return 0;
+            ulong offset = a % length;
+            return ((a / length) & 1) == 0 ? offset : length - offset;
+        }
+        [IN(LINE)] public static ulong PingPong(ulong a, ulong min, ulong max)
+        {
+            if (max <= min) return min;
+            return min + PingPong(a >= min ? a - min : min - a, max - min);
+        }
         #endregion
 
         #region All/Any
@@ -57,32 +73,28 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static ulong CeilPow2(ulong value)
         {
-            value--;
+            if (value <= 1) return value;
+            return FloorPow2(value - 1) << 1;
+        }
+        [IN(LINE)]
+        public static ulong FloorPow2(ulong value)
+        {
+            value |= value >> 32;
             value |= value >> 16;
             value |= value >> 8;
             value |= value >> 4;
             value |= value >> 2;
             value |= value >> 1;
-            return value + 1;
-        }
-        [IN(LINE)]
-        public static ulong FloorPow2(ulong value)
-        {
-            var result = CeilPow2(value);
-            return result == value ? value : result >> 1;
+            return value - (value >> 1);
         }
         [IN(LINE)]
         public static ulong RoundPow2(ulong value)
         {
-            value = CeilPow2(value);
-            ulong floor = value >> 1;
-            if (value - floor < value - value)
-            {
-                return floor;
-            }
-            return value;
+            ulong floor = FloorPow2(value);
+            ulong ceil = floor << 1;
+            return ceil == 0 || value - floor < ceil - value ? floor : ceil;
         }
-        [IN(LINE)] public static bool IsPow2(ulong value) { return (value & (value - 1)) == 0; }
+        [IN(LINE)] public static bool IsPow2(ulong value) { return value > 0 && (value & (value - 1)) == 0; }
         #endregion
 
         #region Length/Normalize/Distance
@@ -101,9 +113,13 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static bool Contains<T>(T[] array, ulong index) { return index < (ulong)array.LongLength; }
 
         [IN(LINE)] public static bool Contains(ulong rangePos, ulong rangeSize, ulong pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Contains(ulong rangePos, ulong rangeSize, ulong pos, ulong size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool Contains(ulong rangePos, ulong rangeSize, ulong pos, ulong size) { return size <= rangeSize && pos >= rangePos && pos - rangePos <= rangeSize - size; }
         [IN(LINE)] public static bool Overlaps(ulong rangePos, ulong rangeSize, ulong pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Overlaps(ulong rangePos, ulong rangeSize, ulong pos, ulong size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool Overlaps(ulong rangePos, ulong rangeSize, ulong pos, ulong size)
+        {
+            if (size == 0 || rangeSize == 0) return false;
+            return pos >= rangePos ? pos - rangePos < rangeSize : rangePos - pos < size;
+        }
         #endregion
 
 
@@ -118,7 +134,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d) { return Max(Max(a, b), Max(c, d)); }
         [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d, ulong e) { return Max(CMax(a, b, c, d), e); }
         [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f) { return Max(CMax(a, b, c, d), Max(e, f)); }
-        [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return Max(CMax(a, b, c, d), Max(Max(a, b), c)); }
+        [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return Max(CMax(a, b, c, d), CMax(e, f, g)); }
         [IN(LINE)] public static ulong CMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g, ulong h) { return Max(CMax(a, b, c, d), CMax(e, f, g, h)); }
 
         [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b) { return AbsMax(a, b); }
@@ -126,7 +142,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d) { return AbsMax(AbsMax(a, b), AbsMax(c, d)); }
         [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d, ulong e) { return AbsMax(CAbsMax(a, b, c, d), e); }
         [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(e, f)); }
-        [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(AbsMax(a, b), c)); }
+        [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g)); }
         [IN(LINE)] public static ulong CAbsMax(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g, ulong h) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g, h)); }
 
         [IN(LINE)] public static ulong CMin(ulong a, ulong b) { return Min(a, b); }
@@ -134,7 +150,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d) { return Min(Min(a, b), Min(c, d)); }
         [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d, ulong e) { return Min(CMin(a, b, c, d), e); }
         [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f) { return Min(CMin(a, b, c, d), Min(e, f)); }
-        [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return Min(CMin(a, b, c, d), Min(Min(a, b), c)); }
+        [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return Min(CMin(a, b, c, d), CMin(e, f, g)); }
         [IN(LINE)] public static ulong CMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g, ulong h) { return Min(CMin(a, b, c, d), CMin(e, f, g, h)); }
 
         [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b) { return AbsMin(a, b); }
@@ -142,7 +158,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d) { return AbsMin(AbsMin(a, b), AbsMin(c, d)); }
         [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d, ulong e) { return AbsMin(CAbsMin(a, b, c, d), e); }
         [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(e, f)); }
-        [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(AbsMin(a, b), c)); }
+        [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g)); }
         [IN(LINE)] public static ulong CAbsMin(ulong a, ulong b, ulong c, ulong d, ulong e, ulong f, ulong g, ulong h) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g, h)); }
 
 
@@ -252,7 +268,7 @@ namespace DCFApixels.DataMath
             ulong bits = 0;
             for (int i = 0; i < v.Count; i++)
             {
-                bits ^= UHash(v[i]);
+                bits = unchecked(bits * 16777619 ^ UHash(v[i]));
             }
             return bits;
         }

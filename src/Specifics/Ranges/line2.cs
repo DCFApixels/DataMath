@@ -57,9 +57,9 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             set
             {
-                var currentMax = DM.Max(a, b);
-                a = value;
-                b = currentMax;
+                var reversed = a > b;
+                a = DM.Select(value, a, reversed);
+                b = DM.Select(b, value, reversed);
             }
         }
         public float2 max
@@ -69,19 +69,19 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             set
             {
-                var currentMin = DM.Min(a, b);
-                a = currentMin;
-                b = value;
+                var reversed = a > b;
+                a = DM.Select(a, value, reversed);
+                b = DM.Select(value, b, reversed);
             }
         }
         public float2 center
         {
             [IN(LINE)]
-            get { return (a + b) * 0.5f; }
+            get { return a * 0.5f + b * 0.5f; }
             [IN(LINE)]
             set
             {
-                var halfSize = (b - a) * 0.5f;
+                var halfSize = b * 0.5f - a * 0.5f;
                 a = value - halfSize;
                 b = value + halfSize;
             }
@@ -100,8 +100,8 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region operators
-        [IN(LINE)] public static bool operator ==(line2 a, line2 b) { return a.Equals(b); }
-        [IN(LINE)] public static bool operator !=(line2 a, line2 b) { return !a.Equals(b); }
+        [IN(LINE)] public static bool operator ==(line2 a, line2 b) { return DM.All(a.a == b.a) && DM.All(a.b == b.b); }
+        [IN(LINE)] public static bool operator !=(line2 a, line2 b) { return !(a == b); }
 
         [IN(LINE)] public static line2 operator -(line2 range, float v) { return new line2(range.a - v, range.b - v); }
         [IN(LINE)] public static line2 operator +(line2 range, float v) { return new line2(range.a + v, range.b + v); }
@@ -112,9 +112,9 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Other
-        [IN(LINE)] public override int GetHashCode() { return DM.Hash(a) ^ DM.Hash(b); }
+        [IN(LINE)] public override int GetHashCode() { return unchecked((DM.Hash(a) * 397) ^ DM.Hash(b)); }
         public override bool Equals(object o) { return o is line2 target && Equals(target); }
-        [IN(LINE)] public bool Equals(line2 a) { return DM.All(this.a == a.a && b == a.b); }
+        [IN(LINE)] public bool Equals(line2 a) { return this.a.Equals(a.a) && b.Equals(a.b); }
         [IN(LINE)] public override string ToString() { return $"{nameof(line2)}({a}, {b})"; }
         [IN(LINE)]
         public string ToString(string format, IFormatProvider formatProvider)

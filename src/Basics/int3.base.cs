@@ -78,7 +78,7 @@ namespace DCFApixels.DataMath
             get
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (int3* array = &this) { return ((int*)array)[index]; }
             }
@@ -86,7 +86,7 @@ namespace DCFApixels.DataMath
             set
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (int* array = &x) { array[index] = value; }
             }
@@ -118,14 +118,8 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public int3(ReadOnlySpan<int> values)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
             if (values.Length < Count) { Throw.ArgumentOutOfRange(nameof(values)); }
-#endif
-#if UNITY_5_3_OR_NEWER
             x = values[0]; y = values[1]; z = values[2];
-#else
-            this = Unsafe.ReadUnaligned<int3>(ref Unsafe.As<int, byte>(ref MemoryMarshal.GetReference(values)));
-#endif
         }
         [IN(LINE)] public void Deconstruct(out int x, out int y, out int z) { x = this.x; y = this.y; z = this.z; }
         #endregion
@@ -891,17 +885,16 @@ namespace DCFApixels.DataMath
 
         #region Other
         [IN(LINE)]
-        public /*readonly*/ void CopyTo(Span<int> destination)
+        public void CopyTo(Span<int> destination)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-            if (destination.Length < Count) { Throw.ArgumentDestinationTooShort(); }
-#endif
-
-#if UNITY_5_3_OR_NEWER
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<int> destination)
+        {
+            if (destination.Length < Count) return false;
             destination[0] = x; destination[1] = y; destination[2] = z;
-#else
-            Unsafe.WriteUnaligned(ref Unsafe.As<int, byte>(ref MemoryMarshal.GetReference(destination)), this);
-#endif
+            return true;
         }
         [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
         public override bool Equals(object o) { return o is int3 target && Equals(target); }
@@ -920,7 +913,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<int, int3> GetEnumerator() { return new VectorEnumerator<int, int3>(this); }
+        public VectorEnumerator<int, int3> GetEnumerator() { return new VectorEnumerator<int, int3>(this); }
         VectorEnumerator<int, int3> IEnumerableVector<int, int3>.GetEnumerator() { return new VectorEnumerator<int, int3>(this); }
         IEnumerator<int> IEnumerable<int>.GetEnumerator() { return new VectorEnumerator<int, int3>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<int, int3>(this); }

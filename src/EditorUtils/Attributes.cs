@@ -69,7 +69,7 @@ namespace DCFApixels.DataMath.DisplayAttributes
         {
             Swizzle = swizzle;
         }
-        public VectorFieldAttribute(bool isShowDefaultDraw, string swizzle)
+        public VectorFieldAttribute(bool isShowDefaultDraw, string swizzle) : this(isShowDefaultDraw)
         {
             Swizzle = swizzle;
         }

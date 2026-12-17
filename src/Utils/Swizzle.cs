@@ -2,68 +2,57 @@ namespace DCFApixels.DataMath
 {
     public static class SwizzleUtility
     {
-        public static Swizzle ParseSafe(string str)
+        private static int Component(char c)
         {
-            if (string.IsNullOrEmpty(str))
+            switch (c)
             {
-                return Swizzle._;
+                case '_': return 0;
+                case 'x': case 'X': case 'r': case 'R': return 1;
+                case 'y': case 'Y': case 'g': case 'G': return 2;
+                case 'z': case 'Z': case 'b': case 'B': return 3;
+                case 'w': case 'W': case 'a': case 'A': return 4;
+                default: return -1;
             }
-
-            long result = 0;
-            int position = 0;
-
-            foreach (char ch in str)
-            {
-                char c = char.ToLowerInvariant(ch);
-
-                int value = c switch
-                {
-                    '_' => 0,
-                    'x' => 1,
-                    'y' => 2,
-                    'z' => 3,
-                    'w' => 4,
-                    _ => -1,
-                };
-                if(value >= 0)
-                {
-                    result |= (long)value << (position * 3);
-                    position++;
-                }
-            }
-
-            return (Swizzle)result;
         }
-        public static Swizzle Parse(string str)
+
+        /// <summary>Parses one to four XYZW or RGBA components. An underscore selects zero.</summary>
+        public static bool TryParse(System.ReadOnlySpan<char> text, out Swizzle result)
         {
-            if (string.IsNullOrEmpty(str))
+            result = Swizzle._;
+            if (text.Length == 0 || text.Length > 4) return false;
+            int bits = 0;
+            for (int i = 0; i < text.Length; i++)
             {
-                return Swizzle._;
+                int value = Component(text[i]);
+                if (value < 0) return false;
+                bits |= value << (i * 3);
             }
+            result = (Swizzle)bits;
+            return true;
+        }
 
-            long result = 0;
+        /// <summary>Skips invalid characters and stops after four valid components.</summary>
+        public static Swizzle ParseSafe(string str) => ParseComponents(str, true);
+
+        /// <summary>Unknown characters select zero. Only the first four positions are used.</summary>
+        public static Swizzle Parse(string str) => ParseComponents(str, false);
+
+        private static Swizzle ParseComponents(string str, bool skipInvalid)
+        {
+            if (string.IsNullOrEmpty(str)) return Swizzle._;
+            int bits = 0;
             int position = 0;
-
-            foreach (char ch in str)
+            foreach (char c in str)
             {
-                char c = char.ToLowerInvariant(ch);
-
-                int value = c switch
-                {
-                    'x' => 1,
-                    'y' => 2,
-                    'z' => 3,
-                    'w' => 4,
-                    _ => 0,
-                };
-
-                result |= (long)value << (position * 3);
-                position++;
+                int value = Component(c);
+                if (value < 0 && skipInvalid) continue;
+                if (value > 0) bits |= value << (position * 3);
+                if (++position == 4) break;
             }
-
-            return (Swizzle)result;
+            return (Swizzle)bits;
         }
     }
+
     public enum Swizzle
     {
         _ = 0,

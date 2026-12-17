@@ -39,19 +39,19 @@ namespace DCFApixels.DataMath
 
         #region Round/Floor/Ceil
         [IN(LINE)] public static float Round(float a) { return InternalMath.Round(a); }
-        [IN(LINE)] public static int Round2Int(float a) { return (int)(a < 0f ? a - 0.5f : a + 0.5f); }
+        [IN(LINE)] public static int Round2Int(float a) { return (int)Round(a); }
         [IN(LINE)] public static float Floor(float a) { return InternalMath.Floor(a); }
-        [IN(LINE)] public static int Floor2Int(float a) { return (int)(a < 0f ? a - 1f : a); }
+        [IN(LINE)] public static int Floor2Int(float a) { return (int)Floor(a); }
         [IN(LINE)] public static float Ceil(float a) { return InternalMath.Ceiling(a); }
-        [IN(LINE)] public static int Ceil2Int(float a) { return (int)(a < 0f ? a : a + 1f); }
+        [IN(LINE)] public static int Ceil2Int(float a) { return (int)Ceil(a); }
 
 
         [EditorBrowsable(EditorBrowsableState.Never)]
-        [IN(LINE)] public static uint Round2UInt(float a) { return (uint)(a < 0f ? a - 0.5f : a + 0.5f); }
+        [IN(LINE)] public static uint Round2UInt(float a) { return (uint)Round(a); }
         [EditorBrowsable(EditorBrowsableState.Never)]
-        [IN(LINE)] public static uint Floor2UInt(float a) { return (uint)(a < 0f ? a - 1f : a); }
+        [IN(LINE)] public static uint Floor2UInt(float a) { return (uint)Floor(a); }
         [EditorBrowsable(EditorBrowsableState.Never)]
-        [IN(LINE)] public static uint Ceil2UInt(float a) { return (uint)(a < 0f ? a : a + 1f); }
+        [IN(LINE)] public static uint Ceil2UInt(float a) { return (uint)Ceil(a); }
         #endregion
 
         #region Clamp/Repeat/PingPong
@@ -68,13 +68,35 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between -1 and 1. </summary>
         [IN(LINE)] public static float ClampMirror1(float a) { return Clamp(a, -1f, 1f); }
 
-        [IN(LINE)] public static float Repeat(float a, float length) { return Clamp(a - Floor(a / length) * length, 0f, length); }
-        [IN(LINE)] public static float Repeat(float a, float min, float max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static float Repeat(float a, float length)
+        {
+            if (length <= 0) return 0;
+            float offset = a % length;
+            if (offset < 0) offset += length;
+            return offset == length ? 0 : offset;
+        }
+        [IN(LINE)] public static float Repeat(float a, float min, float max)
+        {
+            if (max <= min || a == max) return min;
+            if (a >= min && a < max) return a;
+            float result = min + Repeat(a - min, max - min);
+            return result == max ? min : result;
+        }
         [IN(LINE)] public static float Repeat01(float a) { return Repeat(a, 1f); }
         [IN(LINE)] public static float RepeatMirror1(float a) { return Repeat(a, -1f, 1f); }
 
-        [IN(LINE)] public static float PingPong(float a, float length) { return length - Abs(Repeat(a, length * 2f) - length); }
-        [IN(LINE)] public static float PingPong(float a, float min, float max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static float PingPong(float a, float length)
+        {
+            if (length <= 0) return 0;
+            float offset = Abs(a) % (length * 2);
+            return offset <= length ? offset : length - (offset - length);
+        }
+        [IN(LINE)] public static float PingPong(float a, float min, float max)
+        {
+            if (max <= min) return min;
+            if (a >= min && a <= max) return a;
+            return min + PingPong(a - min, max - min);
+        }
         [IN(LINE)] public static float PingPong01(float a) { return PingPong(a, 0f, 1f); }
         [IN(LINE)] public static float PingPongMirror1(float a) { return PingPong(a, -1f, 1f); }
         #endregion
@@ -84,7 +106,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static float SmoothStep(float from, float to, float a)
         {
-            var t = Clamp01((a - from) / (to - from));
+            var t = UnLerpClamp(from, to, a);
             return t * t * (3.0f - (2.0f * t));
         }
         /// <summary> Clamps the value between 0 and 1. </summary>
@@ -115,7 +137,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float LerpClamp(float start, float end, float t) { return Lerp(start, end, Clamp01(t)); }
         [IN(LINE)] public static float LerpRepeat(float start, float end, float t) { return Lerp(start, end, Repeat01(t)); }
 
-        [IN(LINE)] public static float UnLerp(float start, float end, float a) { return (a - start) / (end - start); }
+        [IN(LINE)] public static float UnLerp(float start, float end, float a) { return start == end ? 0 : (a - start) / (end - start); }
         [IN(LINE)] public static float UnLerpClamp(float start, float end, float a) { return Clamp01(UnLerp(start, end, a)); }
         [IN(LINE)] public static float UnLerpRepeat(float start, float end, float a) { return Repeat01(UnLerp(start, end, a)); }
 
@@ -249,67 +271,50 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static float CeilPow2(float value)
         {
-            uint bits = *(uint*)&value;
-            bits = bits & ~DMBits.FloatMantissaMask;
-            return *(float*)&bits;
+            float floor = FloorPow2(value);
+            return value > floor ? floor * 2 : floor;
         }
         [IN(LINE)]
         public static float FloorPow2(float value)
         {
-            const uint EXP_ONE = DMBits.FloatMantissaMask + 1;
-            uint bits = *(uint*)&value;
-            uint mantissa = bits & DMBits.FloatMantissaMask;
-            bits = bits & ~DMBits.FloatMantissaMask;
-
-            bits = mantissa == 0 ? bits : bits + EXP_ONE;
-            return *(float*)&bits;
+            if (value <= 0) return 0;
+            if (!IsFinite(value)) return value;
+            uint bits = AsUInt(value);
+            // Subnormals do not have the implicit leading one.
+            if (bits <= DMBits.FloatMantissaMask) return AsFloat(FloorPow2(bits));
+            return AsFloat(bits & ~DMBits.FloatMantissaMask);
         }
         [IN(LINE)]
         public static float RoundPow2(float value)
         {
-            const uint EXP_ONE = DMBits.FloatMantissaMask + 1;
-            uint bits = *(uint*)&value;
-            bits = bits & ~DMBits.FloatMantissaMask;
-            uint floorbits = bits - EXP_ONE;
-
-            float ceil = *(float*)&bits;
-            float floor = *(float*)&floorbits;
-            if (value - floor < ceil - value)
-            {
-                return floor;
-            }
-            return ceil;
+            float floor = FloorPow2(value);
+            float ceil = floor * 2;
+            return value - floor < ceil - value ? floor : ceil;
         }
         [IN(LINE)]
         public static bool IsPow2(float value)
         {
-            uint bits = *(uint*)&value;
-            uint exponent = bits & DMBits.FloatExponentMask;
-            uint mantissa = bits & DMBits.FloatMantissaMask;
-
-            return mantissa == 0 && exponent != 0 // степень двойки
-                && exponent != DMBits.FloatExponentMask; // не IsNan и не IsInfinity
+            if (value <= 0 || !IsFinite(value)) return false;
+            uint bits = AsUInt(value);
+            if (bits <= DMBits.FloatMantissaMask) return IsPow2(bits);
+            return (bits & DMBits.FloatMantissaMask) == 0;
         }
         #endregion
 
         #region Length/Distance/Normalize
-        [IN(LINE)] public static float Length(float a) { return a; }
+        [IN(LINE)] public static float Length(float a) { return Abs(a); }
         [IN(LINE)] public static float LengthSq(float a) { return Sq(a); }
-        [IN(LINE)] public static float Distance(float a, float b) { return b - a; }
+        [IN(LINE)] public static float Distance(float a, float b) { return Abs(b - a); }
         [IN(LINE)] public static float DistanceSq(float a, float b) { return Sq(b - a); }
         [IN(LINE)] public static float Normalize(float a) { return a < 0f ? -1f : 1f; }
-        [IN(LINE)] public static float NormalizeSafe(float a, float defaultvalue = 0f) { return a == 0f ? defaultvalue : Normalize(a); }
-        [IN(LINE)] public static bool IsNormalized(float a) { return Approximately(a - 1f, 0f, FloatZeroTolerance); }
+        [IN(LINE)] public static float NormalizeSafe(float a, float defaultvalue = 0) { return a == 0 || !IsFinite(a) ? defaultvalue : Normalize(a); }
+        [IN(LINE)] public static bool IsNormalized(float a) { return Abs(Abs(a) - 1) < FloatZeroTolerance; }
         #endregion
 
         #region Other
         [IN(LINE)] public static float Project(float a, float ontoB) { return (Dot(a, ontoB) / Dot(ontoB, ontoB)) * ontoB; }
         [IN(LINE)]
-        public static float ProjectSafe(float a, float ontoB, float defaultValue = 0)
-        {
-            var proj = Project(a, ontoB);
-            return Select(defaultValue, proj, IsInfinity(proj)/*all*/);
-        }
+        public static float ProjectSafe(float a, float ontoB, float defaultValue = 0) { return ontoB != 0 && IsFinite(ontoB) && IsFinite(a) ? a : defaultValue; }
         //[IN(LINE)] public static float3 Cross(float3 a, float3 b) { return (a * b.yzx - a.yzx * b).yzx; }
         [IN(LINE)] public static float Reflect(float v, float n) { return v - 2f * n * Dot(v, n); }
 
@@ -348,9 +353,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static bool Contains<T>(T[] array, float index) { return index >= 0 && index < array.Length; }
 
         [IN(LINE)] public static bool Contains(float rangePos, float rangeSize, float pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Contains(float rangePos, float rangeSize, float pos, float size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool Contains(float rangePos, float rangeSize, float pos, float size) { return size >= 0 && size <= rangeSize && pos >= rangePos && pos - rangePos <= rangeSize - size; }
         [IN(LINE)] public static bool Overlaps(float rangePos, float rangeSize, float pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Overlaps(float rangePos, float rangeSize, float pos, float size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool Overlaps(float rangePos, float rangeSize, float pos, float size) { return size > 0 && rangeSize > 0 && pos > rangePos - size && pos < rangeSize + rangePos; }
         #endregion
 
 
@@ -377,7 +382,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float CMax(float a, float b, float c, float d) { return Max(Max(a, b), Max(c, d)); }
         [IN(LINE)] public static float CMax(float a, float b, float c, float d, float e) { return Max(CMax(a, b, c, d), e); }
         [IN(LINE)] public static float CMax(float a, float b, float c, float d, float e, float f) { return Max(CMax(a, b, c, d), Max(e, f)); }
-        [IN(LINE)] public static float CMax(float a, float b, float c, float d, float e, float f, float g) { return Max(CMax(a, b, c, d), Max(Max(a, b), c)); }
+        [IN(LINE)] public static float CMax(float a, float b, float c, float d, float e, float f, float g) { return Max(CMax(a, b, c, d), CMax(e, f, g)); }
         [IN(LINE)] public static float CMax(float a, float b, float c, float d, float e, float f, float g, float h) { return Max(CMax(a, b, c, d), CMax(e, f, g, h)); }
 
         [IN(LINE)] public static float CAbsMax(float a, float b) { return AbsMax(a, b); }
@@ -385,7 +390,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d) { return AbsMax(AbsMax(a, b), AbsMax(c, d)); }
         [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d, float e) { return AbsMax(CAbsMax(a, b, c, d), e); }
         [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d, float e, float f) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(e, f)); }
-        [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d, float e, float f, float g) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(AbsMax(a, b), c)); }
+        [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d, float e, float f, float g) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g)); }
         [IN(LINE)] public static float CAbsMax(float a, float b, float c, float d, float e, float f, float g, float h) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g, h)); }
 
         [IN(LINE)] public static float CMin(float a, float b) { return Min(a, b); }
@@ -393,7 +398,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float CMin(float a, float b, float c, float d) { return Min(Min(a, b), Min(c, d)); }
         [IN(LINE)] public static float CMin(float a, float b, float c, float d, float e) { return Min(CMin(a, b, c, d), e); }
         [IN(LINE)] public static float CMin(float a, float b, float c, float d, float e, float f) { return Min(CMin(a, b, c, d), Min(e, f)); }
-        [IN(LINE)] public static float CMin(float a, float b, float c, float d, float e, float f, float g) { return Min(CMin(a, b, c, d), Min(Min(a, b), c)); }
+        [IN(LINE)] public static float CMin(float a, float b, float c, float d, float e, float f, float g) { return Min(CMin(a, b, c, d), CMin(e, f, g)); }
         [IN(LINE)] public static float CMin(float a, float b, float c, float d, float e, float f, float g, float h) { return Min(CMin(a, b, c, d), CMin(e, f, g, h)); }
 
         [IN(LINE)] public static float CAbsMin(float a, float b) { return AbsMin(a, b); }
@@ -401,7 +406,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d) { return AbsMin(AbsMin(a, b), AbsMin(c, d)); }
         [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d, float e) { return AbsMin(CAbsMin(a, b, c, d), e); }
         [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d, float e, float f) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(e, f)); }
-        [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d, float e, float f, float g) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(AbsMin(a, b), c)); }
+        [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d, float e, float f, float g) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g)); }
         [IN(LINE)] public static float CAbsMin(float a, float b, float c, float d, float e, float f, float g, float h) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g, h)); }
 
 
@@ -512,7 +517,7 @@ namespace DCFApixels.DataMath
             int bits = 0;
             for (int i = 0; i < v.Count; i++)
             {
-                bits ^= Hash(v[i]);
+                bits = unchecked(bits * 16777619 ^ Hash(v[i]));
             }
             return bits;
         }

@@ -61,7 +61,7 @@ namespace DCFApixels.DataMath.Internal
             // Negative values need to be incremented
             // Positive values need to be decremented
             bits += ((bits < 0) ? +1 : -1);
-            return new FloatIntUnion(bits).intValue;
+            return DM.AsFloat(bits);
         }
 
         public static float BitIncrement(float x)
@@ -82,7 +82,7 @@ namespace DCFApixels.DataMath.Internal
             // Negative values need to be decremented
             // Positive values need to be incremented
             bits += ((bits < 0) ? -1 : +1);
-            return new FloatIntUnion(bits).intValue;
+            return DM.AsFloat(bits);
         }
 
         [IN(LINE)]
@@ -97,7 +97,7 @@ namespace DCFApixels.DataMath.Internal
             xbits &= ~signMask;
             ybits &= signMask;
             // Simply OR them to get the correct sign
-            return new FloatIntUnion(xbits | ybits).floatValue;
+            return DM.AsFloat(xbits | ybits);
         }
 
         public static float IEEERemainder(float x, float y)
@@ -478,7 +478,7 @@ namespace DCFApixels.DataMath.Internal
                 }
             }
 
-            float u = new FloatIntUnion(0x7f + n << 23).floatValue;
+            float u = DM.AsFloat((0x7f + n) << 23);
             return y * u;
         }
 
@@ -818,7 +818,7 @@ namespace DCFApixels.DataMath.Internal
                     return 1;
                 if (baseValue == -1)
                     return (exponent % 2 == 0) ? 1 : -1;
-                throw new ArgumentException("Negative exponent is not supported for longeger bases other than 1 or -1.", nameof(exponent));
+                throw new ArgumentException("Negative exponent is not supported for integer bases other than 1 or -1.", nameof(exponent));
             }
 
             // Обработка нулевой степени
@@ -886,25 +886,13 @@ namespace DCFApixels.DataMath.Internal
             return Math.Exp(pow);
         }
         [IN(LINE)]
-        public static float Exp2(float pow)
-        {
-            return (float)MathF.Exp(pow) * 0.69314718f;
-        }
+        public static float Exp2(float pow) { return Pow(2f, pow); }
         [IN(LINE)]
-        public static float Exp10(float pow)
-        {
-            return (float)MathF.Exp(pow) * 2.30258509f;
-        }
+        public static float Exp10(float pow) { return Pow(10f, pow); }
         [IN(LINE)]
-        public static double Exp2(double pow)
-        {
-            return Math.Exp(pow) * 0.693147180559945309d;
-        }
+        public static double Exp2(double pow) { return Pow(2d, pow); }
         [IN(LINE)]
-        public static double Exp10(double pow)
-        {
-            return Math.Exp(pow) * 2.302585092994045684d;
-        }
+        public static double Exp10(double pow) { return Pow(10d, pow); }
         [IN(LINE)]
         public static float Truncate(float a)
         {

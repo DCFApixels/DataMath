@@ -27,12 +27,12 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Other
-        [IN(LINE)] public static bool2 Select(bool2 falseValue, bool2 trueValue, bool2 test) { return test ? trueValue : falseValue; }
+        [IN(LINE)] public static bool2 Select(bool2 falseValue, bool2 trueValue, bool2 test) { return new bool2(test.x ? trueValue.x : falseValue.x, test.y ? trueValue.y : falseValue.y); }
         #endregion
 
 
         #region Hash
-        [IN(LINE)] public unsafe static uint UHash(bool2 v) { return *(uint*)&v & 0x0000_FFFF; }
+        [IN(LINE)] public static uint UHash(bool2 v) { return UHash(v.x) | (UHash(v.y) << 8); }
         [IN(LINE)] public static int Hash(bool2 v) { return unchecked((int)UHash(v)); }
         #endregion
     }

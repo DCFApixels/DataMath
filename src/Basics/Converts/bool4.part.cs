@@ -33,37 +33,46 @@ namespace DCFApixels.DataMath
                 default: x = false; y = false; z = false; w = false; break;
             }
         }
+
+        // An underscore or a missing source component contributes zero.
+        [IN(LINE)]
+        internal bool SwizzleComponent(int selector)
+        {
+            int index = (selector & 7) - 1;
+            return (uint)index < Count ? this[index] : default;
+        }
+
         public bool4(bool v, Swizzle swizzle) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = ((swizzleRaw & 7) - 1) == 1 ? true : false; swizzleRaw >>= 3;
-            y = ((swizzleRaw & 7) - 1) == 1 ? true : false; swizzleRaw >>= 3;
-            z = ((swizzleRaw & 7) - 1) == 1 ? true : false; swizzleRaw >>= 3;
-            w = ((swizzleRaw & 7) - 1) == 1 ? true : false;
+            x = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            y = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            z = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            w = (swizzleRaw & 7) == 1 ? v : default;
         }
         public bool4(bool2 v, Swizzle swizzle) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
         public bool4(bool3 v, Swizzle swizzle) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
         public bool4(bool4 v, Swizzle swizzle) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
     }
 

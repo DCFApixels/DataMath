@@ -16,9 +16,7 @@ namespace DCFApixels.DataMath
 
         [IN(LINE)] public static explicit operator Color(colorhsv a)
         {
-            Color result = Color.HSVToRGB(a.h, a.s, a.v); ;
-            result.a = a.a;
-            return result;
+            return (Color)new color(a);
         }
         [IN(LINE)] public static explicit operator Color32(colorhsv a)
         {

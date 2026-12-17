@@ -7,9 +7,10 @@ using q64 = System.UInt64;
 
 namespace DCFApixels.DataMath
 {
-    /// <summary> Quasi Random. Use R sequence </summary>
+    /// <summary>R sequence in one to four dimensions. Each draw advances one point.</summary>
     [Serializable]
     public struct QuasiRandom :
+        IRandom,
         IRandom4,
         IEquatable<QuasiRandom>,
         IFormattable
@@ -51,9 +52,9 @@ namespace DCFApixels.DataMath
         /*----------------------------------------------------------------------------------------------------------------*/
 
         [IN(LINE)]
-        private readonly uint GetX1_Q32(uint state) => X1_Q32 * state;
+        private readonly uint GetX1_Q32(uint state) => unchecked(X1_Q32 * state);
         [IN(LINE)]
-        private readonly ulong GetX1_Q64(uint state) => X1_Q64 * state;
+        private readonly ulong GetX1_Q64(uint state) => unchecked(X1_Q64 * state);
 
         [IN(LINE)]
         private readonly float GetX1_F(uint state) => Q32ToFloat(GetX1_Q32(state));
@@ -63,14 +64,14 @@ namespace DCFApixels.DataMath
         /*----------------------------------------------------------------------------------------------------------------*/
 
         [IN(LINE)]
-        private readonly uint GetX2_Q32(uint state) => X2_Q32 * state;
+        private readonly uint GetX2_Q32(uint state) => unchecked(X2_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetY2_Q32(uint state) => Y2_Q32 * state;
+        private readonly uint GetY2_Q32(uint state) => unchecked(Y2_Q32 * state);
 
         [IN(LINE)]
-        private readonly ulong GetX2_Q64(uint state) => X2_Q64 * state;
+        private readonly ulong GetX2_Q64(uint state) => unchecked(X2_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetY2_Q64(uint state) => Y2_Q64 * state;
+        private readonly ulong GetY2_Q64(uint state) => unchecked(Y2_Q64 * state);
 
         [IN(LINE)]
         private readonly float GetX2_F(uint state) => Q32ToFloat(GetX2_Q32(state));
@@ -85,18 +86,18 @@ namespace DCFApixels.DataMath
         /*----------------------------------------------------------------------------------------------------------------*/
 
         [IN(LINE)]
-        private readonly uint GetX3_Q32(uint state) => X3_Q32 * state;
+        private readonly uint GetX3_Q32(uint state) => unchecked(X3_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetY3_Q32(uint state) => Y3_Q32 * state;
+        private readonly uint GetY3_Q32(uint state) => unchecked(Y3_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetZ3_Q32(uint state) => Z3_Q32 * state;
+        private readonly uint GetZ3_Q32(uint state) => unchecked(Z3_Q32 * state);
 
         [IN(LINE)]
-        private readonly ulong GetX3_Q64(uint state) => X3_Q64 * state;
+        private readonly ulong GetX3_Q64(uint state) => unchecked(X3_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetY3_Q64(uint state) => Y3_Q64 * state;
+        private readonly ulong GetY3_Q64(uint state) => unchecked(Y3_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetZ3_Q64(uint state) => Z3_Q64 * state;
+        private readonly ulong GetZ3_Q64(uint state) => unchecked(Z3_Q64 * state);
 
         [IN(LINE)]
         private readonly float GetX3_F(uint state) => Q32ToFloat(GetX3_Q32(state));
@@ -115,22 +116,22 @@ namespace DCFApixels.DataMath
         /*----------------------------------------------------------------------------------------------------------------*/
 
         [IN(LINE)]
-        private readonly uint GetX4_Q32(uint state) => X4_Q32 * state;
+        private readonly uint GetX4_Q32(uint state) => unchecked(X4_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetY4_Q32(uint state) => Y4_Q32 * state;
+        private readonly uint GetY4_Q32(uint state) => unchecked(Y4_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetZ4_Q32(uint state) => Z4_Q32 * state;
+        private readonly uint GetZ4_Q32(uint state) => unchecked(Z4_Q32 * state);
         [IN(LINE)]
-        private readonly uint GetW4_Q32(uint state) => W4_Q32 * state;
+        private readonly uint GetW4_Q32(uint state) => unchecked(W4_Q32 * state);
 
         [IN(LINE)]
-        private readonly ulong GetX4_Q64(uint state) => X4_Q64 * state;
+        private readonly ulong GetX4_Q64(uint state) => unchecked(X4_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetY4_Q64(uint state) => Y4_Q64 * state;
+        private readonly ulong GetY4_Q64(uint state) => unchecked(Y4_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetZ4_Q64(uint state) => Z4_Q64 * state;
+        private readonly ulong GetZ4_Q64(uint state) => unchecked(Z4_Q64 * state);
         [IN(LINE)]
-        private readonly ulong GetW4_Q64(uint state) => W4_Q64 * state;
+        private readonly ulong GetW4_Q64(uint state) => unchecked(W4_Q64 * state);
 
         [IN(LINE)]
         private readonly float GetX4_F(uint state) => Q32ToFloat(GetX4_Q32(state));
@@ -160,7 +161,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public QuasiRandom(int seed)
         {
-            _state = (uint)seed;
+            _state = unchecked((uint)seed);
         }
         [IN(LINE)]
         public QuasiRandom(uint seed)
@@ -169,526 +170,180 @@ namespace DCFApixels.DataMath
         }
         public static QuasiRandom AutoSeed(uint offset = 0)
         {
-            return new QuasiRandom(NewAutoSeed() + offset);
+            return new QuasiRandom(unchecked(NewAutoSeed() + offset));
         }
         #endregion
-
 
         #region Int
+        [IN(LINE)] public int NextInt() => unchecked((int)NextUInt());
+        [IN(LINE)] public int NextInt(int max) => ScaleInt(NextUInt(), 0, max);
+        [IN(LINE)] public int NextInt(int min, int max) => ScaleInt(NextUInt(), min, max);
 
-        #region 1
         [IN(LINE)]
-        public int NextInt()
-        {
-            return (int)GetX1_Q32(++_state);
-        }
-        [IN(LINE)]
-        public int NextInt(int max)
-        {
-            return Compresse32(GetX1_Q32(++_state), max);
-        }
-        [IN(LINE)]
-        public int NextInt(int min, int max)
-        {
-            return Compresse32(GetX1_Q32(++_state), min, (ulong)(max - min));
-        }
-        #endregion
-
-        #region 2
         public int2 NextInt2()
         {
-            return new int2(
-                    (int)GetX2_Q32(++_state),
-                    (int)GetY2_Q32(_state));
+            uint2 sample = NextUInt2();
+            return unchecked(new int2((int)sample.x, (int)sample.y));
         }
-        public int2 NextInt2(int max)
-        {
-            return new int2(
-                    Compresse32(GetX2_Q32(++_state), max),
-                    Compresse32(GetY2_Q32(_state), max));
-        }
-        public int2 NextInt2(int min, int max)
-        {
-            ulong range = (ulong)(max - min);
-            return new int2(
-                    Compresse32(GetX2_Q32(++_state), min, range),
-                    Compresse32(GetY2_Q32(_state), min, range));
-        }
-        public int2 NextInt2(int2 max)
-        {
-            return new int2(
-                    Compresse32(GetX2_Q32(++_state), max.x),
-                    Compresse32(GetY2_Q32(_state), max.y));
-        }
-        public int2 NextInt2(int2 min, int2 max)
-        {
-            int2 range = max - min;
-            return new int2(
-                    Compresse32(GetX2_Q32(++_state), min.x, (ulong)range.x),
-                    Compresse32(GetY2_Q32(_state), min.y, (ulong)range.y));
-        }
-        #endregion
+        [IN(LINE)] public int2 NextInt2(int max) => ScaleInt(NextUInt2(), 0, max);
+        [IN(LINE)] public int2 NextInt2(int min, int max) => ScaleInt(NextUInt2(), min, max);
+        [IN(LINE)] public int2 NextInt2(int2 max) => ScaleInt(NextUInt2(), 0, max);
+        [IN(LINE)] public int2 NextInt2(int2 min, int2 max) => ScaleInt(NextUInt2(), min, max);
 
-        #region 3
+        [IN(LINE)]
         public int3 NextInt3()
         {
-            return new int3(
-                    (int)GetX3_Q32(++_state),
-                    (int)GetY3_Q32(_state),
-                    (int)GetZ3_Q32(_state));
+            uint3 sample = NextUInt3();
+            return unchecked(new int3((int)sample.x, (int)sample.y, (int)sample.z));
         }
-        public int3 NextInt3(int max)
-        {
-            return new int3(
-                    Compresse32(GetX3_Q32(++_state), max),
-                    Compresse32(GetY3_Q32(_state), max),
-                    Compresse32(GetZ3_Q32(_state), max));
-        }
-        public int3 NextInt3(int min, int max)
-        {
-            ulong range = (ulong)(max - min);
-            return new int3(
-                    Compresse32(GetX3_Q32(++_state), min, range),
-                    Compresse32(GetY3_Q32(_state), min, range),
-                    Compresse32(GetZ3_Q32(_state), min, range));
-        }
-        public int3 NextInt3(int3 max)
-        {
-            return new int3(
-                    Compresse32(GetX3_Q32(++_state), max.x),
-                    Compresse32(GetY3_Q32(_state), max.y),
-                    Compresse32(GetZ3_Q32(_state), max.z));
-        }
-        public int3 NextInt3(int3 min, int3 max)
-        {
-            int3 range = max - min;
-            return new int3(
-                    Compresse32(GetX3_Q32(++_state), min.x, (ulong)range.x),
-                    Compresse32(GetY3_Q32(_state), min.y, (ulong)range.y),
-                    Compresse32(GetZ3_Q32(_state), min.z, (ulong)range.z));
-        }
-        #endregion
+        [IN(LINE)] public int3 NextInt3(int max) => ScaleInt(NextUInt3(), 0, max);
+        [IN(LINE)] public int3 NextInt3(int min, int max) => ScaleInt(NextUInt3(), min, max);
+        [IN(LINE)] public int3 NextInt3(int3 max) => ScaleInt(NextUInt3(), 0, max);
+        [IN(LINE)] public int3 NextInt3(int3 min, int3 max) => ScaleInt(NextUInt3(), min, max);
 
-        #region 4
+        [IN(LINE)]
         public int4 NextInt4()
         {
-            return new int4(
-                    (int)GetX4_Q32(++_state),
-                    (int)GetY4_Q32(_state),
-                    (int)GetZ4_Q32(_state),
-                    (int)GetW4_Q32(_state));
+            uint4 sample = NextUInt4();
+            return unchecked(new int4((int)sample.x, (int)sample.y, (int)sample.z, (int)sample.w));
         }
-        public int4 NextInt4(int max)
-        {
-            return new int4(
-                    Compresse32(GetX4_Q32(++_state), max),
-                    Compresse32(GetY4_Q32(_state), max),
-                    Compresse32(GetZ4_Q32(_state), max),
-                    Compresse32(GetW4_Q32(_state), max));
-        }
-        public int4 NextInt4(int min, int max)
-        {
-            ulong range = (ulong)(max - min);
-            return new int4(
-                    Compresse32(GetX4_Q32(++_state), min, range),
-                    Compresse32(GetY4_Q32(_state), min, range),
-                    Compresse32(GetZ4_Q32(_state), min, range),
-                    Compresse32(GetW4_Q32(_state), min, range));
-        }
-        public int4 NextInt4(int4 max)
-        {
-            return new int4(
-                    Compresse32(GetX4_Q32(++_state), max.x),
-                    Compresse32(GetY4_Q32(_state), max.y),
-                    Compresse32(GetZ4_Q32(_state), max.z),
-                    Compresse32(GetW4_Q32(_state), max.w));
-        }
-        public int4 NextInt4(int4 min, int4 max)
-        {
-            int4 range = max - min;
-            return new int4(
-                    Compresse32(GetX4_Q32(++_state), min.x, (ulong)range.x),
-                    Compresse32(GetY4_Q32(_state), min.y, (ulong)range.y),
-                    Compresse32(GetZ4_Q32(_state), min.z, (ulong)range.z),
-                    Compresse32(GetW4_Q32(_state), min.w, (ulong)range.w));
-        }
-        #endregion
-
+        [IN(LINE)] public int4 NextInt4(int max) => ScaleInt(NextUInt4(), 0, max);
+        [IN(LINE)] public int4 NextInt4(int min, int max) => ScaleInt(NextUInt4(), min, max);
+        [IN(LINE)] public int4 NextInt4(int4 max) => ScaleInt(NextUInt4(), 0, max);
+        [IN(LINE)] public int4 NextInt4(int4 min, int4 max) => ScaleInt(NextUInt4(), min, max);
         #endregion
 
         #region UInt
+        [IN(LINE)] public uint NextUInt() => GetX1_Q32(unchecked(++_state));
+        [IN(LINE)] public uint NextUInt(uint max) => ScaleUInt(NextUInt(), 0u, max);
+        [IN(LINE)] public uint NextUInt(uint min, uint max) => ScaleUInt(NextUInt(), min, max);
 
-        #region 1
         [IN(LINE)]
-        public uint NextUInt()
-        {
-            return GetX1_Q32(++_state);
-        }
-        [IN(LINE)]
-        public uint NextUInt(uint max)
-        {
-            return CompresseU32(GetX1_Q32(++_state), max);
-        }
-        [IN(LINE)]
-        public uint NextUInt(uint min, uint max)
-        {
-            return CompresseU32(GetX1_Q32(++_state), min, max - min);
-        }
-        #endregion
-
-        #region 2
         public uint2 NextUInt2()
         {
-            return new uint2(
-                    GetX2_Q32(++_state),
-                    GetY2_Q32(_state));
+            uint index = unchecked(++_state);
+            return new uint2(GetX2_Q32(index), GetY2_Q32(index));
         }
-        public uint2 NextUInt2(uint max)
-        {
-            return new uint2(
-                    CompresseU32(GetX2_Q32(++_state), max),
-                    CompresseU32(GetY2_Q32(_state), max));
-        }
-        public uint2 NextUInt2(uint min, uint max)
-        {
-            ulong range = max - min;
-            return new uint2(
-                    CompresseU32(GetX2_Q32(++_state), min, range),
-                    CompresseU32(GetY2_Q32(_state), min, range));
-        }
-        public uint2 NextUInt2(uint2 max)
-        {
-            return new uint2(
-                    CompresseU32(GetX2_Q32(++_state), max.x),
-                    CompresseU32(GetY2_Q32(_state), max.y));
-        }
-        public uint2 NextUInt2(uint2 min, uint2 max)
-        {
-            uint2 range = max - min;
-            return new uint2(
-                    CompresseU32(GetX2_Q32(++_state), min.x, range.x),
-                    CompresseU32(GetY2_Q32(_state), min.y, range.y));
-        }
-        #endregion
+        [IN(LINE)] public uint2 NextUInt2(uint max) => ScaleUInt(NextUInt2(), 0u, max);
+        [IN(LINE)] public uint2 NextUInt2(uint min, uint max) => ScaleUInt(NextUInt2(), min, max);
+        [IN(LINE)] public uint2 NextUInt2(uint2 max) => ScaleUInt(NextUInt2(), 0u, max);
+        [IN(LINE)] public uint2 NextUInt2(uint2 min, uint2 max) => ScaleUInt(NextUInt2(), min, max);
 
-        #region 3
+        [IN(LINE)]
         public uint3 NextUInt3()
         {
-            return new uint3(
-                    GetX3_Q32(++_state),
-                    GetY3_Q32(_state),
-                    GetZ3_Q32(_state));
+            uint index = unchecked(++_state);
+            return new uint3(GetX3_Q32(index), GetY3_Q32(index), GetZ3_Q32(index));
         }
-        public uint3 NextUInt3(uint max)
-        {
-            return new uint3(
-                    CompresseU32(GetX3_Q32(++_state), max),
-                    CompresseU32(GetY3_Q32(_state), max),
-                    CompresseU32(GetZ3_Q32(_state), max));
-        }
-        public uint3 NextUInt3(uint min, uint max)
-        {
-            ulong range = max - min;
-            return new uint3(
-                    CompresseU32(GetX3_Q32(++_state), min, range),
-                    CompresseU32(GetY3_Q32(_state), min, range),
-                    CompresseU32(GetZ3_Q32(_state), min, range));
-        }
-        public uint3 NextUInt3(uint3 max)
-        {
-            return new uint3(
-                    CompresseU32(GetX3_Q32(++_state), max.x),
-                    CompresseU32(GetY3_Q32(_state), max.y),
-                    CompresseU32(GetZ3_Q32(_state), max.z));
-        }
-        public uint3 NextUInt3(uint3 min, uint3 max)
-        {
-            uint3 range = max - min;
-            return new uint3(
-                    CompresseU32(GetX3_Q32(++_state), min.x, range.x),
-                    CompresseU32(GetY3_Q32(_state), min.y, range.y),
-                    CompresseU32(GetZ3_Q32(_state), min.z, range.z));
-        }
-        #endregion
+        [IN(LINE)] public uint3 NextUInt3(uint max) => ScaleUInt(NextUInt3(), 0u, max);
+        [IN(LINE)] public uint3 NextUInt3(uint min, uint max) => ScaleUInt(NextUInt3(), min, max);
+        [IN(LINE)] public uint3 NextUInt3(uint3 max) => ScaleUInt(NextUInt3(), 0u, max);
+        [IN(LINE)] public uint3 NextUInt3(uint3 min, uint3 max) => ScaleUInt(NextUInt3(), min, max);
 
-        #region 4
+        [IN(LINE)]
         public uint4 NextUInt4()
         {
-            return new uint4(
-                    GetX4_Q32(++_state),
-                    GetY4_Q32(_state),
-                    GetZ4_Q32(_state),
-                    GetW4_Q32(_state));
+            uint index = unchecked(++_state);
+            return new uint4(GetX4_Q32(index), GetY4_Q32(index), GetZ4_Q32(index), GetW4_Q32(index));
         }
-        public uint4 NextUInt4(uint max)
-        {
-            return new uint4(
-                    CompresseU32(GetX4_Q32(++_state), max),
-                    CompresseU32(GetY4_Q32(_state), max),
-                    CompresseU32(GetZ4_Q32(_state), max),
-                    CompresseU32(GetW4_Q32(_state), max));
-        }
-        public uint4 NextUInt4(uint min, uint max)
-        {
-            ulong range = max - min;
-            return new uint4(
-                    CompresseU32(GetX4_Q32(++_state), min, range),
-                    CompresseU32(GetY4_Q32(_state), min, range),
-                    CompresseU32(GetZ4_Q32(_state), min, range),
-                    CompresseU32(GetW4_Q32(_state), min, range));
-        }
-        public uint4 NextUInt4(uint4 max)
-        {
-            return new uint4(
-                    CompresseU32(GetX4_Q32(++_state), max.x),
-                    CompresseU32(GetY4_Q32(_state), max.y),
-                    CompresseU32(GetZ4_Q32(_state), max.z),
-                    CompresseU32(GetW4_Q32(_state), max.w));
-        }
-        public uint4 NextUInt4(uint4 min, uint4 max)
-        {
-            uint4 range = max - min;
-            return new uint4(
-                    CompresseU32(GetX4_Q32(++_state), min.x, range.x),
-                    CompresseU32(GetY4_Q32(_state), min.y, range.y),
-                    CompresseU32(GetZ4_Q32(_state), min.z, range.z),
-                    CompresseU32(GetW4_Q32(_state), min.w, range.w));
-        }
-        #endregion
-
+        [IN(LINE)] public uint4 NextUInt4(uint max) => ScaleUInt(NextUInt4(), 0u, max);
+        [IN(LINE)] public uint4 NextUInt4(uint min, uint max) => ScaleUInt(NextUInt4(), min, max);
+        [IN(LINE)] public uint4 NextUInt4(uint4 max) => ScaleUInt(NextUInt4(), 0u, max);
+        [IN(LINE)] public uint4 NextUInt4(uint4 min, uint4 max) => ScaleUInt(NextUInt4(), min, max);
         #endregion
 
         #region Long
-        [IN(LINE)]
-        public long NextLong()
-        {
-            return (long)GetX1_Q64(++_state);
-        }
-        public long NextLong(long max)
-        {
-            return (long)(GetX1_Q64(++_state) % (ulong)max);
-        }
-        public long NextLong(long min, long max)
-        {
-            return (long)(GetX1_Q64(++_state) % (ulong)(max - min)) + min;
-        }
+        [IN(LINE)] public long NextLong() => unchecked((long)NextULong());
+        [IN(LINE)] public long NextLong(long max) => ScaleLong(NextULong(), 0L, max, quasi: true);
+        [IN(LINE)] public long NextLong(long min, long max) => ScaleLong(NextULong(), min, max, quasi: true);
         #endregion
 
-        #region Ulong
-        [IN(LINE)]
-        public ulong NextULong()
-        {
-            return GetX1_Q64(++_state);
-        }
-        public ulong NextULong(ulong max)
-        {
-            return GetX1_Q64(++_state) % max;
-        }
-        public ulong NextULong(ulong min, ulong max)
-        {
-            return GetX1_Q64(++_state) % (max - min) + min;
-        }
+        #region ULong
+        [IN(LINE)] public ulong NextULong() => GetX1_Q64(unchecked(++_state));
+        [IN(LINE)] public ulong NextULong(ulong max) => ScaleULong(NextULong(), 0UL, max, quasi: true);
+        [IN(LINE)] public ulong NextULong(ulong min, ulong max) => ScaleULong(NextULong(), min, max, quasi: true);
         #endregion
 
         #region Float
+        [IN(LINE)] public float NextFloat() => GetX1_F(unchecked(++_state));
+        [IN(LINE)] public float NextFloat(float max) => ScaleFloat(NextFloat(), 0f, max);
+        [IN(LINE)] public float NextFloat(float min, float max) => ScaleFloat(NextFloat(), min, max);
 
-        #region 1
         [IN(LINE)]
-        public float NextFloat()
-        {
-            return GetX1_F(++_state);
-        }
-        public float NextFloat(float max)
-        {
-            return NextFloat() * max;
-        }
-        public float NextFloat(float min, float max)
-        {
-            return NextFloat() * (max - min) + min;
-        }
-        #endregion
-
-        #region 2
         public float2 NextFloat2()
         {
-            return new float2(
-                GetX2_F(++_state),
-                GetY2_F(_state));
+            uint index = unchecked(++_state);
+            return new float2(GetX2_F(index), GetY2_F(index));
         }
-        public float2 NextFloat2(float max)
-        {
-            return NextFloat2() * max;
-        }
-        public float2 NextFloat2(float min, float max)
-        {
-            return NextFloat2() * (max - min) + min;
-        }
-        public float2 NextFloat2(float2 max)
-        {
-            return NextFloat2() * max;
-        }
-        public float2 NextFloat2(float2 min, float2 max)
-        {
-            return NextFloat2() * (max - min) + min;
-        }
-        #endregion
+        [IN(LINE)] public float2 NextFloat2(float max) => ScaleFloat(NextFloat2(), 0f, max);
+        [IN(LINE)] public float2 NextFloat2(float min, float max) => ScaleFloat(NextFloat2(), min, max);
+        [IN(LINE)] public float2 NextFloat2(float2 max) => ScaleFloat(NextFloat2(), 0f, max);
+        [IN(LINE)] public float2 NextFloat2(float2 min, float2 max) => ScaleFloat(NextFloat2(), min, max);
 
-        #region 3
+        [IN(LINE)]
         public float3 NextFloat3()
         {
-            return new float3(
-                GetX3_F(++_state),
-                GetY3_F(_state),
-                GetZ3_F(_state));
+            uint index = unchecked(++_state);
+            return new float3(GetX3_F(index), GetY3_F(index), GetZ3_F(index));
         }
-        public float3 NextFloat3(float max)
-        {
-            return NextFloat3() * max;
-        }
-        public float3 NextFloat3(float min, float max)
-        {
-            return NextFloat3() * (max - min) + min;
-        }
-        public float3 NextFloat3(float3 max)
-        {
-            return NextFloat3() * max;
-        }
-        public float3 NextFloat3(float3 min, float3 max)
-        {
-            return NextFloat3() * (max - min) + min;
-        }
-        #endregion
+        [IN(LINE)] public float3 NextFloat3(float max) => ScaleFloat(NextFloat3(), 0f, max);
+        [IN(LINE)] public float3 NextFloat3(float min, float max) => ScaleFloat(NextFloat3(), min, max);
+        [IN(LINE)] public float3 NextFloat3(float3 max) => ScaleFloat(NextFloat3(), 0f, max);
+        [IN(LINE)] public float3 NextFloat3(float3 min, float3 max) => ScaleFloat(NextFloat3(), min, max);
 
-        #region 4
+        [IN(LINE)]
         public float4 NextFloat4()
         {
-            return new float4(
-                GetX4_F(++_state),
-                GetY4_F(_state),
-                GetZ4_F(_state),
-                GetW4_F(_state));
+            uint index = unchecked(++_state);
+            return new float4(GetX4_F(index), GetY4_F(index), GetZ4_F(index), GetW4_F(index));
         }
-        public float4 NextFloat4(float max)
-        {
-            return NextFloat4() * max;
-        }
-        public float4 NextFloat4(float min, float max)
-        {
-            return NextFloat4() * (max - min) + min;
-        }
-        public float4 NextFloat4(float4 max)
-        {
-            return NextFloat4() * max;
-        }
-        public float4 NextFloat4(float4 min, float4 max)
-        {
-            return NextFloat4() * (max - min) + min;
-        }
-        #endregion
-
+        [IN(LINE)] public float4 NextFloat4(float max) => ScaleFloat(NextFloat4(), 0f, max);
+        [IN(LINE)] public float4 NextFloat4(float min, float max) => ScaleFloat(NextFloat4(), min, max);
+        [IN(LINE)] public float4 NextFloat4(float4 max) => ScaleFloat(NextFloat4(), 0f, max);
+        [IN(LINE)] public float4 NextFloat4(float4 min, float4 max) => ScaleFloat(NextFloat4(), min, max);
         #endregion
 
         #region Double
+        [IN(LINE)] public double NextDouble() => GetX1_D(unchecked(++_state));
+        [IN(LINE)] public double NextDouble(double max) => ScaleDouble(NextDouble(), 0d, max);
+        [IN(LINE)] public double NextDouble(double min, double max) => ScaleDouble(NextDouble(), min, max);
 
-        #region 1
         [IN(LINE)]
-        public double NextDouble()
-        {
-            return GetX1_D(++_state);
-        }
-        public double NextDouble(double max)
-        {
-            return NextDouble() * max;
-        }
-        public double NextDouble(double min, double max)
-        {
-            return NextDouble() * (max - min) + min;
-        }
-        #endregion
-
-        #region 2
         public double2 NextDouble2()
         {
-            return new double2(
-                GetX2_D(++_state),
-                GetY2_D(_state));
+            uint index = unchecked(++_state);
+            return new double2(GetX2_D(index), GetY2_D(index));
         }
-        public double2 NextDouble2(double max)
-        {
-            return NextDouble2() * max;
-        }
-        public double2 NextDouble2(double min, double max)
-        {
-            return NextDouble2() * (max - min) + min;
-        }
-        public double2 NextDouble2(double2 max)
-        {
-            return NextDouble2() * max;
-        }
-        public double2 NextDouble2(double2 min, double2 max)
-        {
-            return NextDouble2() * (max - min) + min;
-        }
-        #endregion
+        [IN(LINE)] public double2 NextDouble2(double max) => ScaleDouble(NextDouble2(), 0d, max);
+        [IN(LINE)] public double2 NextDouble2(double min, double max) => ScaleDouble(NextDouble2(), min, max);
+        [IN(LINE)] public double2 NextDouble2(double2 max) => ScaleDouble(NextDouble2(), 0d, max);
+        [IN(LINE)] public double2 NextDouble2(double2 min, double2 max) => ScaleDouble(NextDouble2(), min, max);
 
-        #region 3
+        [IN(LINE)]
         public double3 NextDouble3()
         {
-            return new double3(
-                GetX3_D(++_state),
-                GetY3_D(_state),
-                GetZ3_D(_state));
+            uint index = unchecked(++_state);
+            return new double3(GetX3_D(index), GetY3_D(index), GetZ3_D(index));
         }
-        public double3 NextDouble3(double max)
-        {
-            return NextDouble3() * max;
-        }
-        public double3 NextDouble3(double min, double max)
-        {
-            return NextDouble3() * (max - min) + min;
-        }
-        public double3 NextDouble3(double3 max)
-        {
-            return NextDouble3() * max;
-        }
-        public double3 NextDouble3(double3 min, double3 max)
-        {
-            return NextDouble3() * (max - min) + min;
-        }
-        #endregion
+        [IN(LINE)] public double3 NextDouble3(double max) => ScaleDouble(NextDouble3(), 0d, max);
+        [IN(LINE)] public double3 NextDouble3(double min, double max) => ScaleDouble(NextDouble3(), min, max);
+        [IN(LINE)] public double3 NextDouble3(double3 max) => ScaleDouble(NextDouble3(), 0d, max);
+        [IN(LINE)] public double3 NextDouble3(double3 min, double3 max) => ScaleDouble(NextDouble3(), min, max);
 
-        #region 4
+        [IN(LINE)]
         public double4 NextDouble4()
         {
-            return new double4(
-                GetX4_D(++_state),
-                GetY4_D(_state),
-                GetZ4_D(_state),
-                GetW4_D(_state));
+            uint index = unchecked(++_state);
+            return new double4(GetX4_D(index), GetY4_D(index), GetZ4_D(index), GetW4_D(index));
         }
-        public double4 NextDouble4(double max)
-        {
-            return NextDouble4() * max;
-        }
-        public double4 NextDouble4(double min, double max)
-        {
-            return NextDouble4() * (max - min) + min;
-        }
-        public double4 NextDouble4(double4 max)
-        {
-            return NextDouble4() * max;
-        }
-        public double4 NextDouble4(double4 min, double4 max)
-        {
-            return NextDouble4() * (max - min) + min;
-        }
+        [IN(LINE)] public double4 NextDouble4(double max) => ScaleDouble(NextDouble4(), 0d, max);
+        [IN(LINE)] public double4 NextDouble4(double min, double max) => ScaleDouble(NextDouble4(), min, max);
+        [IN(LINE)] public double4 NextDouble4(double4 max) => ScaleDouble(NextDouble4(), 0d, max);
+        [IN(LINE)] public double4 NextDouble4(double4 min, double4 max) => ScaleDouble(NextDouble4(), min, max);
         #endregion
-
-        #endregion
-
 
         #region Other
-        [IN(LINE)] public override int GetHashCode() => (int)_state;
+        [IN(LINE)] public override int GetHashCode() => unchecked((int)_state);
         [IN(LINE)] public override bool Equals(object o) => o is QuasiRandom target && Equals(target);
         [IN(LINE)] public bool Equals(QuasiRandom a) => a._state == _state;
         [IN(LINE)] public override string ToString() => $"{nameof(QuasiRandom)}({_state})";

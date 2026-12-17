@@ -26,11 +26,11 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between min and max. </summary>
         [IN(LINE)] public static int3 Clamp(int3 a, int3 min, int3 max) { return Max(min, Min(max, a)); }
 
-        [IN(LINE)] public static int3 Repeat(int3 a, int3 length) { return a % length; }
-        [IN(LINE)] public static int3 Repeat(int3 a, int3 min, int3 max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static int3 Repeat(int3 a, int3 length) { return new int3(Repeat(a.x, length.x), Repeat(a.y, length.y), Repeat(a.z, length.z)); }
+        [IN(LINE)] public static int3 Repeat(int3 a, int3 min, int3 max) { return new int3(Repeat(a.x, min.x, max.x), Repeat(a.y, min.y, max.y), Repeat(a.z, min.z, max.z)); }
 
-        [IN(LINE)] public static int3 PingPong(int3 a, int3 length) { return length - Abs(Repeat(a, length * 2) - length); }
-        [IN(LINE)] public static int3 PingPong(int3 a, int3 min, int3 max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static int3 PingPong(int3 a, int3 length) { return new int3(PingPong(a.x, length.x), PingPong(a.y, length.y), PingPong(a.z, length.z)); }
+        [IN(LINE)] public static int3 PingPong(int3 a, int3 min, int3 max) { return new int3(PingPong(a.x, min.x, max.x), PingPong(a.y, min.y, max.y), PingPong(a.z, min.z, max.z)); }
         #endregion
 
         #region All/Any
@@ -72,9 +72,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int3 Select(int3 falseValue, int3 trueValue, bool3 test) { return new int3(test.x ? trueValue.x : falseValue.x, test.y ? trueValue.y : falseValue.y, test.z ? trueValue.z : falseValue.z); }
         [IN(LINE)] public static int3 Select(int3 falseValue, int3 trueValue, bool test) { return test ? trueValue : falseValue; }
         [IN(LINE)] public static bool3 Contains(int3 rangePos, int3 rangeSize, int3 pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool3 Contains(int3 rangePos, int3 rangeSize, int3 pos, int3 size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool3 Contains(int3 rangePos, int3 rangeSize, int3 pos, int3 size) { return new bool3(Contains(rangePos.x, rangeSize.x, pos.x, size.x), Contains(rangePos.y, rangeSize.y, pos.y, size.y), Contains(rangePos.z, rangeSize.z, pos.z, size.z)); }
         [IN(LINE)] public static bool3 Overlaps(int3 rangePos, int3 rangeSize, int3 pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool3 Overlaps(int3 rangePos, int3 rangeSize, int3 pos, int3 size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool3 Overlaps(int3 rangePos, int3 rangeSize, int3 pos, int3 size) { return new bool3(Overlaps(rangePos.x, rangeSize.x, pos.x, size.x), Overlaps(rangePos.y, rangeSize.y, pos.y, size.y), Overlaps(rangePos.z, rangeSize.z, pos.z, size.z)); }
         #endregion
 
 

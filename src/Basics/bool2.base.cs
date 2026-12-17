@@ -61,7 +61,7 @@ namespace DCFApixels.DataMath
             get
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (bool2* array = &this) { return ((bool*)array)[index]; }
             }
@@ -69,7 +69,7 @@ namespace DCFApixels.DataMath
             set
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (bool* array = &x) { array[index] = value; }
             }
@@ -101,9 +101,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public bool2(ReadOnlySpan<bool> values)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
             if (values.Length < Count) { Throw.ArgumentOutOfRange(nameof(values)); }
-#endif
             x = values[0]; y = values[1];
         }
         [IN(LINE)] public void Deconstruct(out bool x, out bool y) { x = this.x; y = this.y; }
@@ -389,10 +387,14 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public void CopyTo(Span<bool> destination)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-            if (destination.Length < Count) { Throw.ArgumentDestinationTooShort(); }
-#endif
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<bool> destination)
+        {
+            if (destination.Length < Count) return false;
             destination[0] = x; destination[1] = y;
+            return true;
         }
         [IN(LINE)] public override int GetHashCode() => DM.Hash(this);
         public override bool Equals(object o) => o is bool2 target && Equals(target);
@@ -407,7 +409,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<bool, bool2> GetEnumerator() { return new VectorEnumerator<bool, bool2>(this); }
+        public VectorEnumerator<bool, bool2> GetEnumerator() { return new VectorEnumerator<bool, bool2>(this); }
         VectorEnumerator<bool, bool2> IEnumerableVector<bool, bool2>.GetEnumerator() { return new VectorEnumerator<bool, bool2>(this); }
         IEnumerator<bool> IEnumerable<bool>.GetEnumerator() { return new VectorEnumerator<bool, bool2>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<bool, bool2>(this); }

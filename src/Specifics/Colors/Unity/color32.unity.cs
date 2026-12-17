@@ -15,7 +15,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public color32(Color32 v) { r8 = v.r; g8 = v.g; b8 = v.b; a8 = v.a; }
 
         [IN(LINE)] public static explicit operator Color(color32 a) { return new Color32(a.r8, a.g8, a.b8, a.a8); }
-        [IN(LINE)] public static explicit operator Color32(color32 a) { return (Color)new Color32(a.r8, a.g8, a.b8, a.a8); }
+        [IN(LINE)] public static explicit operator Color32(color32 a) { return new Color32(a.r8, a.g8, a.b8, a.a8); }
 
         [IN(LINE)] public static implicit operator color32(Color a) { return new color32(a); }
         [IN(LINE)] public static implicit operator color32(Color32 a) { return new color32(a); }

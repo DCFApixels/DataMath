@@ -1,7 +1,5 @@
 ﻿#if UNITY_5_3_OR_NEWER && UNITY_EDITOR
-using DCFApixels.DataMath.DisplayAttributes;
 using System.Reflection;
-using Unity.Collections.LowLevel.Unsafe;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,176 +7,118 @@ namespace DCFApixels.DataMath.Unity.Editors
 {
     public abstract class VectorFieldDrawerBase<TAttribute> : PropertyDrawer
     {
-        private bool _error = false;
-        private int _fieldCount = 0;
+        private FieldInfo _field;
+        private string _type;
 
-        private bool _isInit;
-        private bool _isStructFieldType;
-
-        private static GUIContent _tmpLabel;
-        protected static GUIContent TmpLabel
-        {
-            get
-            {
-                if (_tmpLabel == null) { _tmpLabel = new GUIContent(); }
-                return _tmpLabel;
-            }
-        }
-
-
-
+        protected static GUIContent TmpLabel { get; } = new GUIContent();
         protected float Line => EditorGUIUtility.singleLineHeight;
         protected float Space => EditorGUIUtility.standardVerticalSpacing;
-
-        protected bool Error => _error;
-        protected int FieldCount => _fieldCount;
-
+        protected bool Error { get; private set; }
+        protected int FieldCount { get; private set; }
         protected abstract bool IsHideDefaultDraw { get; }
+        protected virtual bool IsCompound => false;
+        protected bool IsAttribute => attribute != null;
+        protected TAttribute Attribute => attribute is TAttribute value ? value : default;
 
-        protected bool IsAttribute
-        {
-            get { return attribute != null; }
-        }
-        protected TAttribute Attribute
-        {
-            get
-            {
-                object atr = attribute;
-                return UnsafeUtility.As<object, TAttribute>(ref atr);
-            }
-        }
-
-        private void Init(FieldInfo fieldInfo, SerializedProperty property)
-        {
-            if (_isInit) { return; }
-            _isStructFieldType = fieldInfo.FieldType.IsValueType;
-            if (_isStructFieldType)
-            {
-                (_error, _fieldCount) = CountFields(property);
-            }
-            OnInit(fieldInfo, property);
-            _isInit = true;
-        }
         protected virtual void OnInit(FieldInfo fieldInfo, SerializedProperty property) { }
 
-        private (bool error, int fieldCount) CountFields(SerializedProperty property)
+        private void Init(SerializedProperty property)
         {
-            (bool error, int fieldCount) result = default;
-            var propertyClone = property.Copy();
-            bool x = true;
-            int depth = propertyClone.depth;
-            result.fieldCount = 0;
-            result.error = false;
-            while (propertyClone.Next(x))
+            if (_field == fieldInfo && _type == property.type) return;
+            FieldCount = 0;
+            Error = false;
+            using var child = property.Copy();
+            int depth = property.depth;
+            while (child.NextVisible(FieldCount == 0) && child.depth > depth)
             {
-                if (propertyClone.depth <= depth) { break; }
-                switch (propertyClone.propertyType)
+                if (++FieldCount > 4 || child.hasVisibleChildren)
                 {
-                    case SerializedPropertyType.Integer:
-                    case SerializedPropertyType.Boolean:
-                    case SerializedPropertyType.Float:
-                    case SerializedPropertyType.String:
-                    case SerializedPropertyType.Color:
-                    case SerializedPropertyType.ObjectReference:
-                    case SerializedPropertyType.LayerMask:
-                    case SerializedPropertyType.Enum:
-                    case SerializedPropertyType.Gradient:
-                    case SerializedPropertyType.AnimationCurve:
-                        result.error |= false;
-                        break;
-
-                    case SerializedPropertyType.Quaternion:
-                    case SerializedPropertyType.Bounds:
-                    case SerializedPropertyType.ExposedReference:
-                    case SerializedPropertyType.FixedBufferSize:
-                    case SerializedPropertyType.Vector2Int:
-                    case SerializedPropertyType.Vector3Int:
-                    case SerializedPropertyType.RectInt:
-                    case SerializedPropertyType.BoundsInt:
-                    case SerializedPropertyType.ManagedReference:
-                    case SerializedPropertyType.Hash128:
-                    //case SerializedPropertyType.RenderingLayerMask:
-                    case SerializedPropertyType.Vector2:
-                    case SerializedPropertyType.Vector3:
-                    case SerializedPropertyType.Vector4:
-                    case SerializedPropertyType.Rect:
-                    case SerializedPropertyType.Generic:
-                    case SerializedPropertyType.ArraySize:
-                    case SerializedPropertyType.Character:
-                    default:
-                        result.error |= true;
-                        break;
+                    Error = true;
+                    break;
                 }
-                result.fieldCount++;
-                x = false;
             }
+            Error |= FieldCount == 0;
+            _field = fieldInfo;
+            _type = property.type;
+            if (!Error) OnInit(fieldInfo, property);
+        }
 
-            return result;
+        // DataMath.quat stores a nested float4. Other vector types expose their components directly.
+        private static SerializedProperty Components(SerializedProperty property)
+        {
+            if (property.type == nameof(quat))
+                return property.FindPropertyRelative(nameof(quat.value)) ?? property.Copy();
+            return property.Copy();
+        }
+
+        private float HeaderHeight(GUIContent label)
+        {
+            return IsCompound ? EditorGUI.GetPropertyHeight(SerializedPropertyType.Vector4, label) : Line;
         }
 
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
-            Init(fieldInfo, property);
-            if (_isStructFieldType)
-            {
-                (_error, _fieldCount) = CountFields(property);
-            }
-
-            if (IsHideDefaultDraw || _error)
-            {
-                return Line;
-            }
-            return property.isExpanded ? _fieldCount * (Space + Line) + Line : Line;
+            using var data = Components(property);
+            Init(data);
+            if (Error) return Line;
+            return HeaderHeight(label) + (!IsHideDefaultDraw && property.isExpanded ? FieldCount * (Line + Space) : 0f);
         }
 
         public sealed override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            float defWidth = EditorGUIUtility.labelWidth;
-            int defind = EditorGUI.indentLevel;
-
-            SerializedProperty lineProperty = property.Copy();
-
-            Rect rect = position;
-            rect.xMin += defWidth;
-            rect.yMax = rect.yMin + Line;
-
-            label.text = property.displayName;
-            label.tooltip = property.tooltip;
-
-            if (IsHideDefaultDraw)
+            using var data = Components(property);
+            Init(data);
+            using var scope = new EditorGUI.PropertyScope(position, label, property);
+            label = scope.content;
+            if (Error)
             {
-                EditorGUI.LabelField(position, label);
+                EditorGUI.LabelField(position, label, new GUIContent("Expected 1–4 scalar fields."));
+                return;
+            }
+
+            float header = HeaderHeight(label);
+            position.height = header;
+            if (DrawNativeField(position, data, label)) return;
+
+            position.height = Line;
+            Rect field;
+            if (header > Line)
+            {
+                if (IsHideDefaultDraw) EditorGUI.LabelField(position, label);
+                else property.isExpanded = EditorGUI.Foldout(position, property.isExpanded, label);
+                position.y += header - Line;
+                using (new EditorGUI.IndentLevelScope())
+                    field = EditorGUI.IndentedRect(position);
+            }
+            else if (IsHideDefaultDraw)
+            {
+                field = EditorGUI.PrefixLabel(position, label);
             }
             else
             {
-                position.height = Line;
-                //EditorGUI.PropertyField(position, property, label, true);
+                Rect foldout = position;
+                foldout.width = EditorGUIUtility.labelWidth;
+                property.isExpanded = EditorGUI.Foldout(foldout, property.isExpanded, label);
+                field = position;
+                field.xMin = foldout.xMax;
+            }
 
-                property.isExpanded = EditorGUI.Foldout(position, property.isExpanded, label);
-
-                if (property.isExpanded)
+            if (!IsHideDefaultDraw && property.isExpanded)
+            {
+                using var child = data.Copy();
+                using var deeper = new EditorGUI.IndentLevelScope();
+                for (int i = 0; i < FieldCount && child.NextVisible(i == 0); i++)
                 {
-                    bool x = true;
-                    int depth = property.depth;
-                    while (property.Next(x))
-                    {
-                        if (property.depth <= depth) { break; }
-
-                        position.y += Line + Space;
-                        label.text = property.displayName;
-                        label.tooltip = property.tooltip;
-                        EditorGUI.PropertyField(position, property, label, true);
-                        x = false;
-                    }
+                    position.y += Line + Space;
+                    EditorGUI.PropertyField(position, child, true);
                 }
             }
 
-            DrawLine(rect, lineProperty, label);
-
-            EditorGUIUtility.labelWidth = defWidth;
-            EditorGUI.indentLevel = defind;
+            using var indent = new EditorGUI.IndentLevelScope(-EditorGUI.indentLevel);
+            DrawLine(field, data, label);
         }
 
+        protected virtual bool DrawNativeField(Rect position, SerializedProperty property, GUIContent label) => false;
         protected abstract void DrawLine(Rect position, SerializedProperty property, GUIContent label);
 
         #region RW Float

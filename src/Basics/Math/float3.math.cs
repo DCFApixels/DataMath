@@ -51,13 +51,13 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between -1 and 1. </summary>
         [IN(LINE)] public static float3 ClampMirror1(float3 a) { return Clamp(a, -1f, 1f); }
 
-        [IN(LINE)] public static float3 Repeat(float3 a, float3 length) { return Clamp(a - Floor(a / length) * length, 0f, length); }
-        [IN(LINE)] public static float3 Repeat(float3 a, float3 min, float3 max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static float3 Repeat(float3 a, float3 length) { return new float3(Repeat(a.x, length.x), Repeat(a.y, length.y), Repeat(a.z, length.z)); }
+        [IN(LINE)] public static float3 Repeat(float3 a, float3 min, float3 max) { return new float3(Repeat(a.x, min.x, max.x), Repeat(a.y, min.y, max.y), Repeat(a.z, min.z, max.z)); }
         [IN(LINE)] public static float3 Repeat01(float3 a) { return Repeat(a, 1f); }
         [IN(LINE)] public static float3 RepeatMirror1(float3 a) { return Repeat(a, -1f, 1f); }
 
-        [IN(LINE)] public static float3 PingPong(float3 a, float3 length) { return length - Abs(Repeat(a, length * 2f) - length); }
-        [IN(LINE)] public static float3 PingPong(float3 a, float3 min, float3 max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static float3 PingPong(float3 a, float3 length) { return new float3(PingPong(a.x, length.x), PingPong(a.y, length.y), PingPong(a.z, length.z)); }
+        [IN(LINE)] public static float3 PingPong(float3 a, float3 min, float3 max) { return new float3(PingPong(a.x, min.x, max.x), PingPong(a.y, min.y, max.y), PingPong(a.z, min.z, max.z)); }
         [IN(LINE)] public static float3 PingPong01(float3 a) { return PingPong(a, 1f); }
         [IN(LINE)] public static float3 PingPongMirror1(float3 a) { return PingPong(a, -1f, 1f); }
         #endregion
@@ -67,7 +67,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static float3 SmoothStep(float3 from, float3 to, float3 a)
         {
-            var t = Clamp01((a - from) / (to - from));
+            var t = UnLerpClamp(from, to, a);
             return t * t * (3.0f - (2.0f * t));
         }
         /// <summary> Clamps the value between 0 and 1. </summary>
@@ -98,7 +98,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float3 LerpClamp(float3 start, float3 end, float3 t) { return Lerp(start, end, Clamp01(t)); }
         [IN(LINE)] public static float3 LerpRepeat(float3 start, float3 end, float3 t) { return Lerp(start, end, Repeat01(t)); }
 
-        [IN(LINE)] public static float3 UnLerp(float3 start, float3 end, float3 a) { return (a - start) / (end - start); }
+        [IN(LINE)] public static float3 UnLerp(float3 start, float3 end, float3 a) { return new float3(UnLerp(start.x, end.x, a.x), UnLerp(start.y, end.y, a.y), UnLerp(start.z, end.z, a.z)); }
         [IN(LINE)] public static float3 UnLerpClamp(float3 start, float3 end, float3 a) { return Clamp01(UnLerp(start, end, a)); }
         [IN(LINE)] public static float3 UnLerpRepeat(float3 start, float3 end, float3 a) { return Repeat01(UnLerp(start, end, a)); }
 
@@ -144,24 +144,12 @@ namespace DCFApixels.DataMath
         }
 
         [IN(LINE)]
-        public static float3 LerpAngle(float3 start, float3 end, float t)
-        {
-            float3 angle = Repeat(end - start, 360f);
-            if (angle > 180f) { angle -= 360f; }
-            //float angle = Repeat(end - start, -180f, 180f);
-            return start + angle * t;
-        }
+        public static float3 LerpAngle(float3 start, float3 end, float t) { return start + DeltaAngle(start, end) * t; }
         [IN(LINE)] public static float3 LerpAngleClamp(float3 start, float3 end, float t) { return LerpAngle(start, end, Clamp01(t)); }
         [IN(LINE)] public static float3 LerpAngleRepeat(float3 start, float3 end, float t) { return LerpAngle(start, end, Repeat01(t)); }
 
         [IN(LINE)]
-        public static float3 DeltaAngle(float3 current, float3 target)
-        {
-            float3 angle = Repeat(target - current, 360f);
-            if (angle > 180f) { angle -= 360f; }
-            //float angle = Repeat(end - start, -180f, 180f);
-            return angle;
-        }
+        public static float3 DeltaAngle(float3 current, float3 target) { return new float3(DeltaAngle(current.x, target.x), DeltaAngle(current.y, target.y), DeltaAngle(current.z, target.z)); }
         [IN(LINE)]
         public static float Angle(float3 from, float3 to)
         {
@@ -176,41 +164,23 @@ namespace DCFApixels.DataMath
         {
             float3 dif = to - from;
             float len = Length(dif);
-            if (len <= distance) { return to; }
+            if (len == 0 || len <= distance) return to;
             return from + dif / len * distance;
         }
         [IN(LINE)]
         public static float3 MoveTowards(float3 from, float3 to, float distance, out float excess)
         {
-            if (distance == 0)
-            {
-                excess = 0;
-                return from;
-            }
             float3 dif = to - from;
-            float lensqr = LengthSq(dif);
-            if (lensqr == 0f)
-            {
-                excess = distance;
-                return to;
-            }
-            float len = Sqrt(lensqr);
-            excess = distance - len;
-            if (excess > -float.Epsilon)
-            {
-                return to;
-            }
-
+            float len = Length(dif);
+            excess = Max(0f, distance - len);
+            if (len == 0 || len <= distance) return to;
             return from + dif / len * distance;
         }
         [IN(LINE)]
         public static float3 MoveTowardsAngle(float3 current, float3 target, float maxDelta)
         {
             float3 delta = DeltaAngle(current, target);
-            if (0f - maxDelta < delta && delta < maxDelta)
-            {
-                return target;
-            }
+            if (maxDelta >= 0 && LengthSq(delta) <= maxDelta * maxDelta) return target;
             return MoveTowards(current, current + delta, maxDelta);
         }
         #endregion
@@ -236,7 +206,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Approximately
-        [IN(LINE)] public static bool3 Approximately(float3 a, float3 b) { return Approximately(a, b, CMax(1E-06f * Max(Abs(a), Abs(b)), FloatEpsilon * 8f)); }
+        [IN(LINE)] public static bool3 Approximately(float3 a, float3 b) { return new bool3(Approximately(a.x, b.x), Approximately(a.y, b.y), Approximately(a.z, b.z)); }
         [IN(LINE)] public static bool3 Approximately(float3 a, float3 b, float3 tolerance) { return Abs(b - a) < tolerance; }
         #endregion
 
@@ -256,10 +226,10 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static float3 NormalizeSafe(float3 a, float3 defaultvalue = default)
         {
-            var len = Dot(a, a);
-            return Select(defaultvalue, RSqrt(len) * a, len > FloatMinNormal);
+            var lenSq = Dot(a, a);
+            return lenSq >= FloatMinNormal && IsFinite(lenSq) ? RSqrt(lenSq) * a : defaultvalue;
         }
-        [IN(LINE)] public static bool IsNormalized(float3 a) { return Approximately(CSum(a) - 1f, 0f, FloatZeroTolerance); }
+        [IN(LINE)] public static bool IsNormalized(float3 a) { return Abs(LengthSq(a) - 1) < FloatZeroTolerance; }
         #endregion
 
         #region Other
@@ -267,8 +237,10 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static float3 ProjectSafe(float3 a, float3 ontoB, float3 defaultValue = default)
         {
-            var proj = Project(a, ontoB);
-            return Select(defaultValue, proj, All(IsInfinity(proj)));
+            var lenSq = Dot(ontoB, ontoB);
+            if (lenSq == 0 || !IsFinite(lenSq)) return defaultValue;
+            var proj = (Dot(a, ontoB) / lenSq) * ontoB;
+            return All(IsFinite(proj)) ? proj : defaultValue;
         }
         [IN(LINE)] public static float3 Reflect(float3 v, float3 n) { return v - 2f * n * Dot(v, n); }
 
@@ -291,7 +263,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float3 Sq(float3 a) { return a * a; }
         [IN(LINE)] public static float3 Sqrt(float3 a) { return new float3(Sqrt(a.x), Sqrt(a.y), Sqrt(a.z)); }
         [IN(LINE)] public static float3 RSqrt(float3 a) { return 1f / Sqrt(a); }
-        [IN(LINE)] public static float3 Pow(float3 a, float3 b) { return new float3(Pow(a.x, a.y), Pow(a.y, a.y), Pow(a.z, a.z)); }
+        [IN(LINE)] public static float3 Pow(float3 a, float3 b) { return new float3(Pow(a.x, b.x), Pow(a.y, b.y), Pow(a.z, b.z)); }
         [IN(LINE)] public static float3 Exp(float3 pow) { return new float3(Exp(pow.x), Exp(pow.y), Exp(pow.z)); }
         [IN(LINE)] public static float3 Exp2(float3 pow) { return new float3(Exp2(pow.x), Exp2(pow.y), Exp2(pow.z)); }
         [IN(LINE)] public static float3 Exp10(float3 pow) { return new float3(Exp10(pow.x), Exp10(pow.y), Exp10(pow.z)); }
@@ -306,9 +278,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static float3 Truncate(float3 a) { return new float3(Truncate(a.x), Truncate(a.y), Truncate(a.z)); }
 
         [IN(LINE)] public static bool3 Contains(float3 rangePos, float3 rangeSize, float3 pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool3 Contains(float3 rangePos, float3 rangeSize, float3 pos, float3 size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool3 Contains(float3 rangePos, float3 rangeSize, float3 pos, float3 size) { return new bool3(Contains(rangePos.x, rangeSize.x, pos.x, size.x), Contains(rangePos.y, rangeSize.y, pos.y, size.y), Contains(rangePos.z, rangeSize.z, pos.z, size.z)); }
         [IN(LINE)] public static bool3 Overlaps(float3 rangePos, float3 rangeSize, float3 pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool3 Overlaps(float3 rangePos, float3 rangeSize, float3 pos, float3 size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool3 Overlaps(float3 rangePos, float3 rangeSize, float3 pos, float3 size) { return new bool3(Overlaps(rangePos.x, rangeSize.x, pos.x, size.x), Overlaps(rangePos.y, rangeSize.y, pos.y, size.y), Overlaps(rangePos.z, rangeSize.z, pos.z, size.z)); }
         #endregion
 
 

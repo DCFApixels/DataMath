@@ -72,7 +72,7 @@ namespace DCFApixels.DataMath
             get
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (double2* array = &this) { return ((double*)array)[index]; }
             }
@@ -80,7 +80,7 @@ namespace DCFApixels.DataMath
             set
             {
 #if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (double* array = &x) { array[index] = value; }
             }
@@ -106,14 +106,8 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public double2(ReadOnlySpan<double> values)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
             if (values.Length < Count) { Throw.ArgumentOutOfRange(nameof(values)); }
-#endif
-#if UNITY_5_3_OR_NEWER
             x = values[0]; y = values[1];
-#else
-            this = Unsafe.ReadUnaligned<double2>(ref Unsafe.As<double, byte>(ref MemoryMarshal.GetReference(values)));
-#endif
         }
         [IN(LINE)] public void Deconstruct(out double x, out double y) { x = this.x; y = this.y; }
         #endregion
@@ -423,21 +417,20 @@ namespace DCFApixels.DataMath
 
         #region Other
         [IN(LINE)]
-        public /*readonly*/ void CopyTo(Span<double> destination)
+        public void CopyTo(Span<double> destination)
         {
-#if DEBUG || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-            if (destination.Length < Count) { Throw.ArgumentDestinationTooShort(); }
-#endif
-
-#if UNITY_5_3_OR_NEWER
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<double> destination)
+        {
+            if (destination.Length < Count) return false;
             destination[0] = x; destination[1] = y;
-#else
-            Unsafe.WriteUnaligned(ref Unsafe.As<double, byte>(ref MemoryMarshal.GetReference(destination)), this);
-#endif
+            return true;
         }
         [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
         public override bool Equals(object o) { return o is double2 target && Equals(target); }
-        [IN(LINE)] public bool Equals(double2 a) { return x == a.x && y == a.y; }
+        [IN(LINE)] public bool Equals(double2 a) { return x.Equals(a.x) && y.Equals(a.y); }
         public override string ToString() { return $"double2({x}, {y})"; }
         public string ToString(string format, IFormatProvider formatProvider)
         {
@@ -452,7 +445,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<double, double2> GetEnumerator() { return new VectorEnumerator<double, double2>(this); }
+        public VectorEnumerator<double, double2> GetEnumerator() { return new VectorEnumerator<double, double2>(this); }
         VectorEnumerator<double, double2> IEnumerableVector<double, double2>.GetEnumerator() { return new VectorEnumerator<double, double2>(this); }
         IEnumerator<double> IEnumerable<double>.GetEnumerator() { return new VectorEnumerator<double, double2>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<double, double2>(this); }

@@ -20,16 +20,16 @@ namespace DCFApixels.DataMath.Unity.Editors
         private ColorUsageAttribute _colorUsageAttribute;
         protected override void OnInit(FieldInfo fieldInfo, SerializedProperty property)
         {
-            _colorUsageAttribute = fieldInfo.GetCustomAttribute<ColorUsageAttribute>();
+            _colorUsageAttribute = fieldInfo?.GetCustomAttribute<ColorUsageAttribute>();
         }
         protected override void DrawLine(Rect position, SerializedProperty property, GUIContent label)
         {
-            if (Error && FieldCount > 4)
+            if (FieldCount < 3)
             {
                 EditorGUI.LabelField(position, "ERROR");
                 return;
             }
-            EditorGUIUtility.labelWidth = 0f;
+
 
             float* RWBuffer = stackalloc float[4];
             for (int j = 0; j < 4; j++)
@@ -37,12 +37,13 @@ namespace DCFApixels.DataMath.Unity.Editors
                 RWBuffer[j] = 0;
             }
 
+            RWBuffer[3] = 1f;
             bool x = true;
             int depth = property.depth;
 
-            var propertyClone = property.Copy();
+            using var propertyClone = property.Copy();
             var i = 0;
-            while (property.Next(x))
+            while (property.NextVisible(x))
             {
                 if (property.depth <= depth || i >= 4) { break; }
 
@@ -62,8 +63,7 @@ namespace DCFApixels.DataMath.Unity.Editors
                 IsHDR = _colorUsageAttribute.hdr;
             }
             EditorGUI.BeginChangeCheck();
-            TmpLabel.text = "";
-            color = EditorGUI.ColorField(position, TmpLabel, color, true, i == 4 && isShowAlpha, IsHDR);
+            color = EditorGUI.ColorField(position, GUIContent.none, color, true, i == 4 && isShowAlpha, IsHDR);
 
             if (EditorGUI.EndChangeCheck())
             {
@@ -74,7 +74,7 @@ namespace DCFApixels.DataMath.Unity.Editors
                 RWBuffer[3] = color.a;
                 Color.RGBToHSV(color, out RWBuffer[0], out RWBuffer[1], out RWBuffer[2]);
 
-                while (propertyClone.Next(x))
+                while (propertyClone.NextVisible(x))
                 {
                     if (propertyClone.depth <= depth || i >= 4) { break; }
 
@@ -83,7 +83,6 @@ namespace DCFApixels.DataMath.Unity.Editors
                     x = false;
                     i++;
                 }
-                propertyClone.serializedObject.ApplyModifiedProperties();
             }
         }
     }

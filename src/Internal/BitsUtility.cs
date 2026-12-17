@@ -1,4 +1,6 @@
-﻿namespace DCFApixels.DataMath
+﻿using System;
+
+namespace DCFApixels.DataMath
 {
     public unsafe static class BitsUtility
     {
@@ -18,157 +20,51 @@
             return ToBitsStringInternal(value, separateRange, separator);
         }
 
-
-        private static unsafe string ToBitsStringInternal<T>(T value, int separateRange, char separator) where T : unmanaged
+        private static string ToBitsStringInternal<T>(T value, int separateRange, char separator) where T : unmanaged
         {
-            int size = sizeof(T);
-            int length = size * BYTE_BITS;
-
-            if (separateRange <= 0 || separateRange >= length)
+            int length = checked(sizeof(T) * BYTE_BITS);
+            int groups = separateRange > 0 ? (length - 1) / separateRange : 0;
+            int count = checked(length + groups);
+            Span<char> result = count <= 512 ? stackalloc char[count] : new char[count];
+            byte* bytes = (byte*)&value;
+            int pos = count;
+            for (int i = 0; i < length; i++)
             {
-                char* str = stackalloc char[length];
-                byte* bytes = (byte*)&value;
+                if (groups != 0 && i != 0 && i % separateRange == 0)
+                    result[--pos] = separator;
 
-                for (int i = 0; i < length; i++)
-                {
-                    str[length - i - 1] = (bytes[i / BYTE_BITS] & (1 << (i % BYTE_BITS))) != 0 ? '1' : '0';
-                }
-
-                return new string(str, 0, length);
+                int index = i / BYTE_BITS;
+                if (!BitConverter.IsLittleEndian) index = sizeof(T) - 1 - index;
+                result[--pos] = (bytes[index] & (1 << (i % BYTE_BITS))) != 0 ? '1' : '0';
             }
-            else
-            {
-                int separatorCount = (length - 1) / separateRange;
-                int resultLength = length + separatorCount;
-
-                char* result = stackalloc char[resultLength];
-                byte* bytes = (byte*)&value;
-
-                int resultPos = resultLength - 1;
-                int bitPos = 0;
-
-                for (int i = 0; i < length; i++)
-                {
-                    if (bitPos > 0 && bitPos % separateRange == 0)
-                    {
-                        result[resultPos--] = separator;
-                    }
-
-                    int byteIndex = i / BYTE_BITS;
-                    int bitIndex = i % BYTE_BITS;
-                    result[resultPos--] = (bytes[byteIndex] & (1 << bitIndex)) != 0 ? '1' : '0';
-
-                    bitPos++;
-                }
-
-                return new string(result, 0, resultLength);
-            }
+            return new string(result);
         }
 
-
-        public static ulong ToULong(string bitsString)
+        // Read the first 'width' binary digits, ignoring separators. Short strings are right-aligned.
+        private static ulong ParseBits(string bitsString, int width)
         {
-            const int BIT_SIZE = 64;
-            ulong result = 0;
-            int stringMouse = 0;
-            for (int i = 0; i < BIT_SIZE && stringMouse < bitsString.Length; i++, stringMouse++)
+            if (bitsString == null) throw new ArgumentNullException(nameof(bitsString));
+
+            ulong value = 0;
+            int start = bitsString.Length >= 2 && bitsString[0] == '0' &&
+                (bitsString[1] == 'b' || bitsString[1] == 'B') ? 2 : 0;
+            for (int i = start; i < bitsString.Length && width > 0; i++)
             {
-                char chr = bitsString[stringMouse];
-
-                if (chr == '1')
-                {
-                    result |= (ulong)1 << (BIT_SIZE - i - 1);
-                    continue;
-                }
-
-                if (chr != '0')
-                {
-                    i--;
-                    continue;
-                }
+                char c = bitsString[i];
+                if (c != '0' && c != '1') continue;
+                value = (value << 1) | (uint)(c - '0');
+                width--;
             }
-            return result;
+            return value;
         }
 
-        public static uint ToUInt(string bitsString)
-        {
-            const int BIT_SIZE = 32;
-            uint result = 0;
-            int stringMouse = 0;
-            for (int i = 0; i < BIT_SIZE && stringMouse < bitsString.Length; i++, stringMouse++)
-            {
-                char chr = bitsString[stringMouse];
-
-                if (chr == '1')
-                {
-                    result |= (uint)1 << (BIT_SIZE - i - 1);
-                    continue;
-                }
-
-                if (chr != '0')
-                {
-                    i--;
-                    continue;
-                }
-            }
-            return result;
-        }
-
-        public static ushort ToUShort(string bitsString)
-        {
-            const int BIT_SIZE = 16;
-            ushort result = 0;
-            int stringMouse = 0;
-            for (int i = 0; i < BIT_SIZE && stringMouse < bitsString.Length; i++, stringMouse++)
-            {
-                char chr = bitsString[stringMouse];
-
-                if (chr == '1')
-                {
-                    result |= (ushort)(1 << (BIT_SIZE - i - 1));
-                    continue;
-                }
-
-                if (chr != '0')
-                {
-                    i--;
-                    continue;
-                }
-            }
-            return result;
-        }
-
-        public static byte ToByte(string bitsString)
-        {
-            const int BIT_SIZE = 8;
-            byte result = 0;
-            int stringMouse = 0;
-            for (int i = 0; i < BIT_SIZE && stringMouse < bitsString.Length; i++, stringMouse++)
-            {
-                char chr = bitsString[stringMouse];
-
-                if (chr == '1')
-                {
-                    result |= (byte)(1 << (BIT_SIZE - i - 1));
-                    continue;
-                }
-
-                if (chr != '0')
-                {
-                    i--;
-                    continue;
-                }
-            }
-            return result;
-        }
-
-        public static bool ToBool(string bitsString)
-        {
-            byte result = ToByte(bitsString);
-            return *(bool*)&result;
-        }
-        public static short ToShort(string bitsString) => (short)ToUShort(bitsString);
-        public static int ToInt(string bitsString) => (int)ToUInt(bitsString);
-        public static long ToLong(string bitsString) => (long)ToULong(bitsString);
+        public static ulong ToULong(string bitsString) => ParseBits(bitsString, 64);
+        public static uint ToUInt(string bitsString) => (uint)ParseBits(bitsString, 32);
+        public static ushort ToUShort(string bitsString) => (ushort)ParseBits(bitsString, 16);
+        public static byte ToByte(string bitsString) => (byte)ParseBits(bitsString, 8);
+        public static bool ToBool(string bitsString) => ToByte(bitsString) != 0;
+        public static short ToShort(string bitsString) => unchecked((short)ToUShort(bitsString));
+        public static int ToInt(string bitsString) => unchecked((int)ToUInt(bitsString));
+        public static long ToLong(string bitsString) => unchecked((long)ToULong(bitsString));
     }
 }

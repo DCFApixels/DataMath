@@ -24,7 +24,7 @@ namespace DCFApixels.DataMath
 #endif
     [Serializable]
     [DebuggerTypeProxy(typeof(DebuggerProxy))]
-    [StructLayout(LayoutKind.Sequential, Pack = sizeof(byte), Size = 4 * Count)]
+    [StructLayout(LayoutKind.Sequential, Pack = sizeof(byte), Size = Count)]
     public partial struct color32 :
         IEquatable<color32>,
         IFormattable,
@@ -84,14 +84,14 @@ namespace DCFApixels.DataMath
             get
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (color32* array = &this) { return ((byte*)array)[index]; }
             }
             set
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (byte* array = &r8) { array[index] = value; }
             }
@@ -103,12 +103,18 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Constructors
+        [IN(LINE)]
+        public color32(ReadOnlySpan<byte> values)
+        {
+            if (values.Length < Count) Throw.ArgumentOutOfRange(nameof(values));
+            r8 = values[0]; g8 = values[1]; b8 = values[2]; a8 = values[3];
+        }
         [IN(LINE)] public color32(color32 v) { this = v; }
         [IN(LINE)]
         public color32(byte r, byte g, byte b)
         {
             r8 = r; g8 = g;
-            b8 = b; a8 = 1;
+            b8 = b; a8 = byte.MaxValue;
         }
         [IN(LINE)]
         public color32(byte r, byte g, byte b, byte a)
@@ -116,7 +122,7 @@ namespace DCFApixels.DataMath
             r8 = r; g8 = g;
             b8 = b; a8 = a;
         }
-        [IN(LINE)] public color32((byte r, byte g, byte b) v) { r8 = v.r; g8 = v.g; b8 = v.b; a8 = 1; }
+        [IN(LINE)] public color32((byte r, byte g, byte b) v) { r8 = v.r; g8 = v.g; b8 = v.b; a8 = byte.MaxValue; }
         [IN(LINE)] public color32((byte r, byte g, byte b, byte a) v) { r8 = v.r; g8 = v.g; b8 = v.b; a8 = v.a; }
         [IN(LINE)]
         public color32(int colorCode)
@@ -135,13 +141,17 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public color32(color color)
         {
-            byte To(float a) { return (byte)(a * byte.MaxValue); }
-            r8 = To(color.r); g8 = To(color.g);
-            b8 = To(color.b); a8 = To(color.a);
+            r8 = ColorUtility.ToByte(color.r);
+            g8 = ColorUtility.ToByte(color.g);
+            b8 = ColorUtility.ToByte(color.b);
+            a8 = ColorUtility.ToByte(color.a);
         }
         [IN(LINE)]
         public color32(colorhsv v) : this(new color(v)) { }
         #endregion
+
+        /// <summary>Returns the packed 0xRRGGBBAA value accepted by the integer constructors.</summary>
+        [IN(LINE)] public uint ToRgba32() => ((uint)r8 << 24) | ((uint)g8 << 16) | ((uint)b8 << 8) | a8;
 
         #region Converts
         public static implicit operator color32(int colorcode) { return new color32(colorcode); }
@@ -152,6 +162,18 @@ namespace DCFApixels.DataMath
 
 
         #region Other 
+        [IN(LINE)]
+        public void CopyTo(Span<byte> destination)
+        {
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<byte> destination)
+        {
+            if (destination.Length < Count) return false;
+            destination[0] = r8; destination[1] = g8; destination[2] = b8; destination[3] = a8;
+            return true;
+        }
         [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
         public override bool Equals(object o) { return o is color32 target && Equals(target); }
         [IN(LINE)] public bool Equals(color32 a) { return r8 == a.r8 && g8 == a.g8 && b8 == a.b8 && a8 == a.a8; }
@@ -169,7 +191,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<byte, color32> GetEnumerator() { return new VectorEnumerator<byte, color32>(this); }
+        public VectorEnumerator<byte, color32> GetEnumerator() { return new VectorEnumerator<byte, color32>(this); }
         VectorEnumerator<byte, color32> IEnumerableVector<byte, color32>.GetEnumerator() { return new VectorEnumerator<byte, color32>(this); }
         IEnumerator<byte> IEnumerable<byte>.GetEnumerator() { return new VectorEnumerator<byte, color32>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<byte, color32>(this); }

@@ -77,37 +77,46 @@ namespace DCFApixels.DataMath
             z = ((vi & (int)AADirectionFlags.Forward) >> 5) - ((vi & (int)AADirectionFlags.Back) >> 4);
             w = ((vi & (int)AADirectionFlags.After) >> 7) - ((vi & (int)AADirectionFlags.Before) >> 6);
         }
+
+        // An underscore or a missing source component contributes zero.
+        [IN(LINE)]
+        internal int SwizzleComponent(int selector)
+        {
+            int index = (selector & 7) - 1;
+            return (uint)index < Count ? this[index] : default;
+        }
+
         public int4(int v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0; swizzleRaw >>= 3;
-            y = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0; swizzleRaw >>= 3;
-            z = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0; swizzleRaw >>= 3;
-            w = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0;
+            x = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            y = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            z = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            w = (swizzleRaw & 7) == 1 ? v : default;
         }
         public int4(int2 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
         public int4(int3 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
         public int4(int4 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            z = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            w = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            z = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            w = v.SwizzleComponent(swizzleRaw);
         }
 
         #region Arithmetic float

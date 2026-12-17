@@ -62,29 +62,38 @@ namespace DCFApixels.DataMath
                 default: x = 0; y = 0; break;
             }
         }
+
+        // An underscore or a missing source component contributes zero.
+        [IN(LINE)]
+        internal float SwizzleComponent(int selector)
+        {
+            int index = (selector & 7) - 1;
+            return (uint)index < Count ? this[index] : default;
+        }
+
         public float2(float v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0; swizzleRaw >>= 3;
-            y = ((swizzleRaw & 7) - 1) == 1 ? 1 : 0;
+            x = (swizzleRaw & 7) == 1 ? v : default; swizzleRaw >>= 3;
+            y = (swizzleRaw & 7) == 1 ? v : default;
         }
         public float2(float2 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw);
         }
         public float2(float3 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw);
         }
         public float2(float4 v, Swizzle swizzle, bool _ = false) : this()
         {
             int swizzleRaw = (int)swizzle;
-            x = v[(swizzleRaw & 7) - 1]; swizzleRaw >>= 3;
-            y = v[(swizzleRaw & 7) - 1];
+            x = v.SwizzleComponent(swizzleRaw); swizzleRaw >>= 3;
+            y = v.SwizzleComponent(swizzleRaw);
         }
 
         //#region Arithmetic int

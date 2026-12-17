@@ -48,13 +48,35 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between -1 and 1. </summary>
         [IN(LINE)] public static double ClampMirror1(double a) { return Clamp(a, -1f, 1f); }
 
-        [IN(LINE)] public static double Repeat(double a, double length) { return Clamp(a - Floor(a / length) * length, 0f, length); }
-        [IN(LINE)] public static double Repeat(double a, double min, double max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static double Repeat(double a, double length)
+        {
+            if (length <= 0) return 0;
+            double offset = a % length;
+            if (offset < 0) offset += length;
+            return offset == length ? 0 : offset;
+        }
+        [IN(LINE)] public static double Repeat(double a, double min, double max)
+        {
+            if (max <= min || a == max) return min;
+            if (a >= min && a < max) return a;
+            double result = min + Repeat(a - min, max - min);
+            return result == max ? min : result;
+        }
         [IN(LINE)] public static double Repeat01(double a) { return Repeat(a, 1f); }
         [IN(LINE)] public static double RepeatMirror1(double a) { return Repeat(a, -1f, 1f); }
 
-        [IN(LINE)] public static double PingPong(double a, double length) { return length - Abs(Repeat(a, length * 2f) - length); }
-        [IN(LINE)] public static double PingPong(double a, double min, double max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static double PingPong(double a, double length)
+        {
+            if (length <= 0) return 0;
+            double offset = Abs(a) % (length * 2);
+            return offset <= length ? offset : length - (offset - length);
+        }
+        [IN(LINE)] public static double PingPong(double a, double min, double max)
+        {
+            if (max <= min) return min;
+            if (a >= min && a <= max) return a;
+            return min + PingPong(a - min, max - min);
+        }
         [IN(LINE)] public static double PingPong01(double a) { return PingPong(a, 0f, 1f); }
         [IN(LINE)] public static double PingPongMirror1(double a) { return PingPong(a, -1f, 1f); }
         #endregion
@@ -64,7 +86,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static double SmoothStep(double from, double to, double a)
         {
-            var t = Clamp01((a - from) / (to - from));
+            var t = UnLerpClamp(from, to, a);
             return t * t * (3.0f - (2.0f * t));
         }
         /// <summary> Clamps the value between 0 and 1. </summary>
@@ -95,7 +117,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double LerpClamp(double start, double end, double t) { return Lerp(start, end, Clamp01(t)); }
         [IN(LINE)] public static double LerpRepeat(double start, double end, double t) { return Lerp(start, end, Repeat01(t)); }
 
-        [IN(LINE)] public static double UnLerp(double start, double end, double a) { return (a - start) / (end - start); }
+        [IN(LINE)] public static double UnLerp(double start, double end, double a) { return start == end ? 0 : (a - start) / (end - start); }
         [IN(LINE)] public static double UnLerpClamp(double start, double end, double a) { return Clamp01(UnLerp(start, end, a)); }
         [IN(LINE)] public static double UnLerpRepeat(double start, double end, double a) { return Repeat01(UnLerp(start, end, a)); }
 
@@ -212,16 +234,16 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Space Converts
-        [IN(LINE)] public static double GammaToLinearSpace(double a) { const double Gamma = 2.2f; return Pow(a, Gamma); }
-        [IN(LINE)] public static double LinearToGammaSpace(double a) { const double InverseGamma = 1.0f / 2.2f; return Pow(a, InverseGamma); }
+        [IN(LINE)] public static double GammaToLinearSpace(double a) { const double Gamma = 2.2d; return Pow(a, Gamma); }
+        [IN(LINE)] public static double LinearToGammaSpace(double a) { const double InverseGamma = 1.0d / 2.2d; return Pow(a, InverseGamma); }
         /// <summary> Convert Radians to Degrees. x * 57.296~ </summary>
-        [IN(LINE)] public static double Degrees(double a) { return a * Rad2Deg; }
+        [IN(LINE)] public static double Degrees(double a) { return a * Rad2Deg_D; }
         /// <summary> Convert Degrees to Radians. x * 0.0175~ </summary>
-        [IN(LINE)] public static double Radians(double a) { return a * Deg2Rad; }
+        [IN(LINE)] public static double Radians(double a) { return a * Deg2Rad_D; }
         #endregion
 
         #region Approximately
-        [IN(LINE)] public static bool Approximately(double a, double b) { return Approximately(a, b, Max(1E-06f * Max(Abs(a), Abs(b)), FloatEpsilon * 8f)); }
+        [IN(LINE)] public static bool Approximately(double a, double b) { return Approximately(a, b, Max(1E-06d * Max(Abs(a), Abs(b)), DoubleEpsilon * 8d)); }
         [IN(LINE)] public static bool Approximately(double a, double b, double tolerance) { return Abs(b - a) < tolerance; }
         #endregion
 
@@ -229,72 +251,57 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static double CeilPow2(double value)
         {
-            ulong bits = *(ulong*)&value;
-            bits = bits & ~DMBits.DoubleMantissaMask;
-            return *(double*)&bits;
+            double floor = FloorPow2(value);
+            return value > floor ? floor * 2 : floor;
         }
         [IN(LINE)]
         public static double FloorPow2(double value)
         {
-            const ulong EXP_ONE = DMBits.DoubleMantissaMask + 1;
-            ulong bits = *(ulong*)&value;
-            ulong mantissa = bits & DMBits.DoubleMantissaMask;
-            bits = bits & ~DMBits.DoubleMantissaMask;
-
-            bits = mantissa == 0 ? bits : bits + EXP_ONE;
-            return *(double*)&bits;
+            if (value <= 0) return 0;
+            if (!IsFinite(value)) return value;
+            ulong bits = AsULong(value);
+            // Subnormals do not have the implicit leading one.
+            if (bits <= DMBits.DoubleMantissaMask) return AsDouble(FloorPow2(bits));
+            return AsDouble(bits & ~DMBits.DoubleMantissaMask);
         }
         [IN(LINE)]
         public static double RoundPow2(double value)
         {
-            const ulong EXP_ONE = DMBits.DoubleMantissaMask + 1;
-            ulong bits = *(ulong*)&value;
-            bits = bits & ~DMBits.DoubleMantissaMask;
-            ulong floorbits = bits - EXP_ONE;
-
-            double ceil = *(double*)&bits;
-            double floor = *(double*)&floorbits;
-            if (value - floor < ceil - value)
-            {
-                return floor;
-            }
-            return ceil;
+            double floor = FloorPow2(value);
+            double ceil = floor * 2;
+            return value - floor < ceil - value ? floor : ceil;
         }
         [IN(LINE)]
         public static bool IsPow2(double value)
         {
-            ulong bits = *(ulong*)&value;
-            ulong exponent = bits & DMBits.DoubleExponentMask;
-            ulong mantissa = bits & DMBits.DoubleMantissaMask;
-
-            return mantissa == 0 && exponent != 0 // степень двойки
-                && exponent != DMBits.DoubleExponentMask; // не IsNan и не IsInfinity
+            if (value <= 0 || !IsFinite(value)) return false;
+            ulong bits = AsULong(value);
+            if (bits <= DMBits.DoubleMantissaMask) return IsPow2(bits);
+            return (bits & DMBits.DoubleMantissaMask) == 0;
         }
         #endregion
 
         #region Length/Distance/Normalize
-        [IN(LINE)] public static double Length(double a) { return a; }
+        [IN(LINE)] public static double Length(double a) { return Abs(a); }
         [IN(LINE)] public static double LengthSq(double a) { return Sq(a); }
-        [IN(LINE)] public static double Distance(double a, double b) { return b - a; }
+        [IN(LINE)] public static double Distance(double a, double b) { return Abs(b - a); }
         [IN(LINE)] public static double DistanceSq(double a, double b) { return Sq(b - a); }
         [IN(LINE)] public static double Normalize(double a) { return a < 0d ? -1d : 1d; }
-        [IN(LINE)] public static double NormalizeSafe(double a, double defaultvalue = 0f) { return a == 0d ? defaultvalue : Normalize(a); }
-        [IN(LINE)] public static bool IsNormalized(double a) { return Approximately(a - 1d, 0d, DoubleZeroTolerance); }
+        [IN(LINE)] public static double NormalizeSafe(double a, double defaultvalue = 0) { return a == 0 || !IsFinite(a) ? defaultvalue : Normalize(a); }
+        [IN(LINE)] public static bool IsNormalized(double a) { return Abs(Abs(a) - 1) < DoubleZeroTolerance; }
         #endregion
 
         #region Other
         [IN(LINE)] public static double Project(double a, double ontoB) { return (Dot(a, ontoB) / Dot(ontoB, ontoB)) * ontoB; }
         [IN(LINE)]
-        public static double ProjectSafe(double a, double ontoB, double defaultValue = 0)
-        {
-            var proj = Project(a, ontoB);
-            return Select(defaultValue, proj, IsInfinity(proj)/*all*/);
-        }
+        public static double ProjectSafe(double a, double ontoB, double defaultValue = 0) { return ontoB != 0 && IsFinite(ontoB) && IsFinite(a) ? a : defaultValue; }
         //[IN(LINE)] public static double3 Cross(double3 a, double3 b) { return (a * b.yzx - a.yzx * b).yzx; }
         [IN(LINE)] public static double Reflect(double v, double n) { return v - 2f * n * Dot(v, n); }
 
         [IN(LINE)] public static double Select(double falseValue, double trueValue, bool test) { return test ? trueValue : falseValue; }
         [IN(LINE)] public static double Step(double threshold, double a) { return Select(0.0f, 1.0f, a >= threshold); }
+
+        [IN(LINE)] public static int Step2Int(double threshold, double a) { return a >= threshold ? 1 : 0; }
 
         [IN(LINE)] public static double Cos(double a) { return InternalMath.Cos(a); }
         [IN(LINE)] public static double Cosh(double a) { return InternalMath.Cosh(a); }
@@ -327,9 +334,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static bool Contains<T>(T[] array, double index) { return index >= 0 && index < array.Length; }
 
         [IN(LINE)] public static bool Contains(double rangePos, double rangeSize, double pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Contains(double rangePos, double rangeSize, double pos, double size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool Contains(double rangePos, double rangeSize, double pos, double size) { return size >= 0 && size <= rangeSize && pos >= rangePos && pos - rangePos <= rangeSize - size; }
         [IN(LINE)] public static bool Overlaps(double rangePos, double rangeSize, double pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Overlaps(double rangePos, double rangeSize, double pos, double size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool Overlaps(double rangePos, double rangeSize, double pos, double size) { return size > 0 && rangeSize > 0 && pos > rangePos - size && pos < rangeSize + rangePos; }
         #endregion
 
 
@@ -490,7 +497,7 @@ namespace DCFApixels.DataMath
             int bits = 0;
             for (int i = 0; i < v.Count; i++)
             {
-                bits ^= Hash(v[i]);
+                bits = unchecked(bits * 16777619 ^ Hash(v[i]));
             }
             return bits;
         }

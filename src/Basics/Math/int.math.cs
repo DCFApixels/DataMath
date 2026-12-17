@@ -15,7 +15,7 @@ namespace DCFApixels.DataMath
     public static partial class DM // int
     {
         #region Abs/Sign
-        [IN(LINE)] public static int Abs(int a) { return Max(-a, a); }
+        [IN(LINE)] public static int Abs(int a) { return a < 0 ? unchecked(-a) : a; }
         [IN(LINE)] public static int Sign(int a) { return (a > 0 ? 1 : 0) - (a < 0 ? 1 : 0); }
         #endregion
 
@@ -32,14 +32,38 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static int Repeat(int a, int length)
         {
-            if (length < 0) { return 0; }
+            if (length <= 0) return 0;
             int mod = a % length;
             return mod < 0 ? mod + length : mod;
         }
-        [IN(LINE)] public static int Repeat(int a, int min, int max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static int Repeat(int a, int min, int max)
+        {
+            if (max <= min) return min;
+            // Unsigned distances cover the full interval even across the signed limits.
+            unchecked
+            {
+                uint width = (uint)(max - min);
+                if (a >= min) return min + (int)((uint)(a - min) % width);
+                uint remainder = (uint)(min - a) % width;
+                return remainder == 0 ? min : max - (int)remainder;
+            }
+        }
 
-        [IN(LINE)] public static int PingPong(int a, int length) { return length - Abs(Repeat(a, length * 2) - length); }
-        [IN(LINE)] public static int PingPong(int a, int min, int max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static int PingPong(int a, int length)
+        {
+            if (length <= 0) return 0;
+            uint offset = unchecked((uint)(a < 0 ? -a : a));
+            return (int)PingPong(offset, (uint)length);
+        }
+        [IN(LINE)] public static int PingPong(int a, int min, int max)
+        {
+            if (max <= min) return min;
+            unchecked
+            {
+                uint offset = (uint)(a >= min ? a - min : min - a);
+                return min + (int)PingPong(offset, (uint)(max - min));
+            }
+        }
         #endregion
 
         #region All/Any
@@ -49,9 +73,9 @@ namespace DCFApixels.DataMath
 
         #region Min/Max/Sum
         [IN(LINE)] public static int Max(int a, int b) { return a > b ? a : b; }
-        [IN(LINE)] public static int AbsMax(int a, int b) { return InternalMath.Abs(a) > InternalMath.Abs(b) ? a : b; }
+        [IN(LINE)] public static int AbsMax(int a, int b) { return unchecked((uint)Abs(a)) > unchecked((uint)Abs(b)) ? a : b; }
         [IN(LINE)] public static int Min(int a, int b) { return a < b ? a : b; }
-        [IN(LINE)] public static int AbsMin(int a, int b) { return InternalMath.Abs(a) < InternalMath.Abs(b) ? a : b; }
+        [IN(LINE)] public static int AbsMin(int a, int b) { return unchecked((uint)Abs(a)) < unchecked((uint)Abs(b)) ? a : b; }
         [IN(LINE)] public static int CMax(int a) { return a; }
         [IN(LINE)] public static int CAbsMax(int a) { return a; }
         [IN(LINE)] public static int CMin(int a) { return a; }
@@ -60,10 +84,15 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Pow2
-        [IN(LINE)] public static int CeilPow2(int value) { unchecked { return (int)CeilPow2((uint)value); } }
-        [IN(LINE)] public static int FloorPow2(int value) { unchecked { return (int)FloorPow2((uint)value); } }
-        [IN(LINE)] public static int RoundPow2(int value) { unchecked { return (int)RoundPow2((uint)value); } }
-        [IN(LINE)] public static bool IsPow2(int value) { return (value & (value - 1)) == 0; }
+        [IN(LINE)] public static int CeilPow2(int value) { return value <= 0 || value > (int.MaxValue >> 1) + 1 ? 0 : (int)CeilPow2((uint)value); }
+        [IN(LINE)] public static int FloorPow2(int value) { return value <= 0 ? 0 : (int)FloorPow2((uint)value); }
+        [IN(LINE)] public static int RoundPow2(int value)
+        {
+            if (value <= 0) return 0;
+            const int largest = (int.MaxValue >> 1) + 1;
+            return value >= largest ? largest : (int)RoundPow2((uint)value);
+        }
+        [IN(LINE)] public static bool IsPow2(int value) { return value > 0 && (value & (value - 1)) == 0; }
         #endregion
 
         #region Length/Normalize/Distance
@@ -83,9 +112,19 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static bool Contains<T>(T[] array, int index) { return index >= 0 && index < array.Length; }
 
         [IN(LINE)] public static bool Contains(int rangePos, int rangeSize, int pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Contains(int rangePos, int rangeSize, int pos, int size) { return (pos >= rangePos) && (pos < rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool Contains(int rangePos, int rangeSize, int pos, int size)
+        {
+            return size >= 0 && size <= rangeSize && pos >= rangePos &&
+                unchecked((uint)(pos - rangePos)) <= (uint)(rangeSize - size);
+        }
         [IN(LINE)] public static bool Overlaps(int rangePos, int rangeSize, int pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool Overlaps(int rangePos, int rangeSize, int pos, int size) { return (pos >= rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool Overlaps(int rangePos, int rangeSize, int pos, int size)
+        {
+            if (size <= 0 || rangeSize <= 0) return false;
+            return pos >= rangePos
+                ? unchecked((uint)(pos - rangePos)) < (uint)rangeSize
+                : unchecked((uint)(rangePos - pos)) < (uint)size;
+        }
         #endregion
 
 
@@ -100,7 +139,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int CMax(int a, int b, int c, int d) { return Max(Max(a, b), Max(c, d)); }
         [IN(LINE)] public static int CMax(int a, int b, int c, int d, int e) { return Max(CMax(a, b, c, d), e); }
         [IN(LINE)] public static int CMax(int a, int b, int c, int d, int e, int f) { return Max(CMax(a, b, c, d), Max(e, f)); }
-        [IN(LINE)] public static int CMax(int a, int b, int c, int d, int e, int f, int g) { return Max(CMax(a, b, c, d), Max(Max(a, b), c)); }
+        [IN(LINE)] public static int CMax(int a, int b, int c, int d, int e, int f, int g) { return Max(CMax(a, b, c, d), CMax(e, f, g)); }
         [IN(LINE)] public static int CMax(int a, int b, int c, int d, int e, int f, int g, int h) { return Max(CMax(a, b, c, d), CMax(e, f, g, h)); }
 
         [IN(LINE)] public static int CAbsMax(int a, int b) { return AbsMax(a, b); }
@@ -108,7 +147,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d) { return AbsMax(AbsMax(a, b), AbsMax(c, d)); }
         [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d, int e) { return AbsMax(CAbsMax(a, b, c, d), e); }
         [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d, int e, int f) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(e, f)); }
-        [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d, int e, int f, int g) { return AbsMax(CAbsMax(a, b, c, d), AbsMax(AbsMax(a, b), c)); }
+        [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d, int e, int f, int g) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g)); }
         [IN(LINE)] public static int CAbsMax(int a, int b, int c, int d, int e, int f, int g, int h) { return AbsMax(CAbsMax(a, b, c, d), CAbsMax(e, f, g, h)); }
 
         [IN(LINE)] public static int CMin(int a, int b) { return Min(a, b); }
@@ -116,7 +155,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int CMin(int a, int b, int c, int d) { return Min(Min(a, b), Min(c, d)); }
         [IN(LINE)] public static int CMin(int a, int b, int c, int d, int e) { return Min(CMin(a, b, c, d), e); }
         [IN(LINE)] public static int CMin(int a, int b, int c, int d, int e, int f) { return Min(CMin(a, b, c, d), Min(e, f)); }
-        [IN(LINE)] public static int CMin(int a, int b, int c, int d, int e, int f, int g) { return Min(CMin(a, b, c, d), Min(Min(a, b), c)); }
+        [IN(LINE)] public static int CMin(int a, int b, int c, int d, int e, int f, int g) { return Min(CMin(a, b, c, d), CMin(e, f, g)); }
         [IN(LINE)] public static int CMin(int a, int b, int c, int d, int e, int f, int g, int h) { return Min(CMin(a, b, c, d), CMin(e, f, g, h)); }
 
         [IN(LINE)] public static int CAbsMin(int a, int b) { return AbsMin(a, b); }
@@ -124,7 +163,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d) { return AbsMin(AbsMin(a, b), AbsMin(c, d)); }
         [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d, int e) { return AbsMin(CAbsMin(a, b, c, d), e); }
         [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d, int e, int f) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(e, f)); }
-        [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d, int e, int f, int g) { return AbsMin(CAbsMin(a, b, c, d), AbsMin(AbsMin(a, b), c)); }
+        [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d, int e, int f, int g) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g)); }
         [IN(LINE)] public static int CAbsMin(int a, int b, int c, int d, int e, int f, int g, int h) { return AbsMin(CAbsMin(a, b, c, d), CAbsMin(e, f, g, h)); }
 
 
@@ -234,7 +273,7 @@ namespace DCFApixels.DataMath
             int bits = 0;
             for (int i = 0; i < v.Count; i++)
             {
-                bits ^= Hash(v[i]);
+                bits = unchecked(bits * 16777619 ^ Hash(v[i]));
             }
             return bits;
         }

@@ -2,8 +2,6 @@
 #if DISABLE_DEBUG
 #undef DEBUG
 #endif
-using System.Numerics;
-using System.Reflection;
 using static DCFApixels.DataMath.InlineConsts;
 using IN = System.Runtime.CompilerServices.MethodImplAttribute;
 
@@ -12,11 +10,11 @@ namespace DCFApixels.DataMath
     public partial struct ray1
     {
         #region Length/Normalized
-        public float From { [IN(LINE)] get { return src; } [IN(LINE)] set { dir -= value - src; src = value; } }
-        public float To { [IN(LINE)] get { return src + dir; } [IN(LINE)] set { dir -= (To - value); } }
+        public float From { [IN(LINE)] get { return a; } [IN(LINE)] set { a = value; } }
+        public float To { [IN(LINE)] get { return b; } [IN(LINE)] set { b = value; } }
         public float Min { [IN(LINE)] get { return DM.Min(this); } }
         public float Max { [IN(LINE)] get { return DM.Max(this); } }
-        public float Center { [IN(LINE)] get { return src + dir / 2f; } }
+        public float Center { [IN(LINE)] get { return center; } }
         public float Length { [IN(LINE)] get { return DM.Length(this); } }
         public float LengthSq { [IN(LINE)] get { return DM.LengthSq(this); } }
         public ray1 Normalized { [IN(LINE)] get { return new ray1(src, DM.NormalizeSafe(dir)); } }
@@ -36,15 +34,16 @@ namespace DCFApixels.DataMath
         #region Real Value State Checks
         [IN(LINE)] public static bool IsNegative(ray1 a) { return float.IsNegative(a.src); }
         [IN(LINE)] public static bool IsPositive(ray1 a) { return !float.IsNegative(a.src); }
-        [IN(LINE)] public static bool IsFinite(ray1 a) { return float.IsFinite(a.src); }
-        [IN(LINE)] public static bool IsInfinity(ray1 a) { return float.IsInfinity(a.src); }
-        [IN(LINE)] public static bool IsNegativeInfinity(ray1 a) { return float.IsNegativeInfinity(a.src); }
-        [IN(LINE)] public static bool IsPositiveInfinity(ray1 a) { return float.IsPositiveInfinity(a.src); }
+        [IN(LINE)] public static bool IsFinite(ray1 a) { return IsFinite(a.src) && IsFinite(a.dir); }
+        [IN(LINE)] public static bool IsNaN(ray1 a) { return IsNaN(a.src) || IsNaN(a.dir); }
+        [IN(LINE)] public static bool IsInfinity(ray1 a) { return IsInfinity(a.src) || IsInfinity(a.dir); }
+        [IN(LINE)] public static bool IsNegativeInfinity(ray1 a) { return IsNegativeInfinity(a.src) || IsNegativeInfinity(a.dir); }
+        [IN(LINE)] public static bool IsPositiveInfinity(ray1 a) { return IsPositiveInfinity(a.src) || IsPositiveInfinity(a.dir); }
         #endregion
 
         #region Space Converts
-        [IN(LINE)] public static ray1 GammaToLinearSpace(ray1 a) { const float Gamma = 2.2f; return new ray1(Pow(a.src, Gamma), Pow(a.dir, Gamma)); }
-        [IN(LINE)] public static ray1 LinearToGammaSpace(ray1 a) { const float InverseGamma = 1.0f / 2.2f; return new ray1(Pow(a.src, InverseGamma), Pow(a.dir, InverseGamma)); }
+        [IN(LINE)] public static ray1 GammaToLinearSpace(ray1 a) { return new ray1(GammaToLinearSpace(new line1(a))); }
+        [IN(LINE)] public static ray1 LinearToGammaSpace(ray1 a) { return new ray1(LinearToGammaSpace(new line1(a))); }
         [IN(LINE)] public static ray1 Degrees(ray1 radians) { return new ray1(Degrees(radians.src), Degrees(radians.dir)); }
         [IN(LINE)] public static ray1 Radians(ray1 degrees) { return new ray1(Radians(degrees.src), Radians(degrees.dir)); }
         #endregion
@@ -60,12 +59,12 @@ namespace DCFApixels.DataMath
         #region Other
         [IN(LINE)] public static ray1 Reverse(ray1 a) { return new ray1(a.src + a.dir, -a.dir); }
         [IN(LINE)] public static float GetPoint(ray1 ray, float distance) { return ray.src + ray.dir * distance; }
-        [IN(LINE)] public static bool Contains(ray1 range, float a, float tolerance = 0.0001f) { return a >= range.Min && a <= range.Max; }
-        [IN(LINE)] public static float ProjectPoint(ray1 ray, float point) { return point; }
-        [IN(LINE)] public static float UnLerpProjected(ray1 ray, float point) { return (point - ray.src) / ray.dir; }
+        [IN(LINE)] public static bool Contains(ray1 range, float a, float tolerance = 0.0001f) { return a >= range.Min - tolerance && a <= range.Max + tolerance; }
+        [IN(LINE)] public static float ProjectPoint(ray1 ray, float point) { return ClosestPoint(ray, point); }
+        [IN(LINE)] public static float UnLerpProjected(ray1 ray, float point) { return ray.dir == 0f ? 0f : (point - ray.src) / ray.dir; }
         [IN(LINE)] public static float ClosestPoint(ray1 ray, float point) { return ray.dir == 0f ? ray.src : point; }
         [IN(LINE)] public static float ClosestPointClamp(ray1 ray, float point) { return Clamp(point, ray.Min, ray.Max); }
-        [IN(LINE)] public static bool ContainsProjected(ray1 ray, float point, float tolerance = 0.0001f) { return point >= ray.Min - tolerance && point <= ray.Max + tolerance; }
+        [IN(LINE)] public static bool ContainsProjected(ray1 ray, float point, float tolerance = 0.0001f) { return Contains(ray, point, tolerance); }
         [IN(LINE)] public static bool ContainsProjected(ray1 a, ray1 b, float tolerance = 0.0001f) { return Contains(new line1(a), new line1(b), tolerance); }
         [IN(LINE)] public static bool OverlapsProjected(ray1 a, ray1 b, float tolerance = 0.0001f) { return Overlaps(new line1(a), new line1(b), tolerance); }
         [IN(LINE)] public static ray1 Expand(ray1 ray, float amount)

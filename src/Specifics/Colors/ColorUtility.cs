@@ -6,21 +6,21 @@ namespace DCFApixels.DataMath
     public static class ColorUtility
     {
 
+        // Match Color32 quantization, including tie-to-even rounding. NaN maps to zero.
+        internal static byte ToByte(float channel)
+        {
+            if (!(channel > 0f)) return 0;
+            if (channel >= 1f) return byte.MaxValue;
+            return (byte)System.MathF.Round(channel * byte.MaxValue);
+        }
+
         public static DotnetColor ToSharpColor<T>(T color) where T : IColor
         {
-            return DotnetColor.FromArgb(
-                (int)(color.a * 255),
-                (int)(color.r * 255),
-                (int)(color.g * 255),
-                (int)(color.b * 255));
+            return DotnetColor.FromArgb(ToByte(color.a), ToByte(color.r), ToByte(color.g), ToByte(color.b));
         }
         public static DotnetColor ToSharpColor(color color)
         {
-            return DotnetColor.FromArgb(
-                ((int)(color.a * 255)) & int.MaxValue % 256,
-                ((int)(color.r * 255)) & int.MaxValue % 256,
-                ((int)(color.g * 255)) & int.MaxValue % 256,
-                ((int)(color.b * 255)) & int.MaxValue % 256);
+            return ToSharpColor<color>(color);
         }
         public static DotnetColor ToSharpColor(colorhsv hsvColor)
         {
@@ -31,7 +31,7 @@ namespace DCFApixels.DataMath
         {
             colorhsv result = new colorhsv();
             RGBToHSV(rgbColor, out result.h, out result.s, out result.v);
-            result.a = 1f;
+            result.a = rgbColor.a;
             return result;
         }
         public static void RGBToHSV(color rgbColor, out float h, out float s, out float v)
@@ -89,96 +89,30 @@ namespace DCFApixels.DataMath
         }
         public static color HSVToRGB(float h, float s, float v, bool hdr)
         {
-            color retval = color.white;
-            if (s == 0)
+            // Hue is cyclic. Wrap before multiplying so even large finite offsets are valid.
+            float sector = (h - System.MathF.Floor(h)) * 6f;
+            int index = (int)sector;
+            float fraction = sector - index;
+            float low = v * (1f - s);
+            float falling = v * (1f - s * fraction);
+            float rising = v * (1f - s * (1f - fraction));
+            color result;
+            switch (index)
             {
-                retval.r = v;
-                retval.g = v;
-                retval.b = v;
+                case 1: result = new color(falling, v, low); break;
+                case 2: result = new color(low, v, rising); break;
+                case 3: result = new color(low, falling, v); break;
+                case 4: result = new color(rising, low, v); break;
+                case 5: result = new color(v, low, falling); break;
+                default: result = new color(v, rising, low); break;
             }
-            else if (v == 0)
+            if (!hdr)
             {
-                retval.r = 0;
-                retval.g = 0;
-                retval.b = 0;
+                result.r = DM.Clamp01(result.r);
+                result.g = DM.Clamp01(result.g);
+                result.b = DM.Clamp01(result.b);
             }
-            else
-            {
-                retval.r = 0;
-                retval.g = 0;
-                retval.b = 0;
-
-                float t_S, t_V, h_to_floor;
-
-                t_S = s;
-                t_V = v;
-                h_to_floor = h * 6.0f;
-
-                int temp = DM.Floor2Int(h_to_floor);
-                float t = h_to_floor - temp;
-                float var_1 = (t_V) * (1 - t_S);
-                float var_2 = t_V * (1 - t_S * t);
-                float var_3 = t_V * (1 - t_S * (1 - t));
-
-                switch (temp)
-                {
-                    case 0:
-                        retval.r = t_V;
-                        retval.g = var_3;
-                        retval.b = var_1;
-                        break;
-
-                    case 1:
-                        retval.r = var_2;
-                        retval.g = t_V;
-                        retval.b = var_1;
-                        break;
-
-                    case 2:
-                        retval.r = var_1;
-                        retval.g = t_V;
-                        retval.b = var_3;
-                        break;
-
-                    case 3:
-                        retval.r = var_1;
-                        retval.g = var_2;
-                        retval.b = t_V;
-                        break;
-
-                    case 4:
-                        retval.r = var_3;
-                        retval.g = var_1;
-                        retval.b = t_V;
-                        break;
-
-                    case 5:
-                        retval.r = t_V;
-                        retval.g = var_1;
-                        retval.b = var_2;
-                        break;
-
-                    case 6:
-                        retval.r = t_V;
-                        retval.g = var_3;
-                        retval.b = var_1;
-                        break;
-
-                    case -1:
-                        retval.r = t_V;
-                        retval.g = var_1;
-                        retval.b = var_2;
-                        break;
-                }
-
-                if (!hdr)
-                {
-                    retval.r = DM.Clamp01(retval.r);
-                    retval.g = DM.Clamp01(retval.g);
-                    retval.b = DM.Clamp01(retval.b);
-                }
-            }
-            return retval;
+            return result;
         }
     }
 }

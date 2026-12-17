@@ -1,5 +1,4 @@
 ﻿#if UNITY_5_3_OR_NEWER && UNITY_EDITOR
-using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -10,23 +9,13 @@ namespace DCFApixels.DataMath.Unity.Editors
     {
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            EditorGUI.BeginProperty(position, label, property);
-
-            Swizzle currentValue = (Swizzle)property.enumValueIndex;
-            string currentString = currentValue.ToString();
-
-            Rect fieldPosition = EditorGUI.PrefixLabel(position, label);
-            string newString = EditorGUI.TextField(fieldPosition, currentString);
-
-            if (newString != currentString)
-            {
-                Swizzle result = SwizzleUtility.ParseSafe(newString);
-                if (Enum.IsDefined(typeof(Swizzle), result))
-                {
-                    property.enumValueIndex = (int)result;
-                }
-            }
-            EditorGUI.EndProperty();
+            using var scope = new EditorGUI.PropertyScope(position, label, property);
+            // Swizzle is a sparse bit pattern, not an ordinal enum index.
+            var current = (Swizzle)property.intValue;
+            using var change = new EditorGUI.ChangeCheckScope();
+            string text = EditorGUI.DelayedTextField(position, scope.content, current.ToString());
+            if (change.changed && SwizzleUtility.TryParse(text, out var result))
+                property.intValue = (int)result;
         }
     }
 }

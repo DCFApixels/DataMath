@@ -6,11 +6,12 @@
         /// <summary> The circle constant. Defined as the circumference of a circle divided by its radius. Equivalent to 2*pi. </summary>
         public const float TAU = 6.28318530717959f;
         /// <summary> The circle constant. Defined as the circumference of a circle divided by its radius. Equivalent to 2*pi. </summary>
-        public const double TAU_D = 6.28318530717959d;
+        public const double TAU_D = 2d * PI_D;
 
         /// <summary> An obscure circle constant. Defined as the circumference of a circle divided by its diameter. Equivalent to 0.5*tau. </summary>
         //public const float PI = 3.14159274F;
-        public const double PI_ = 3.1415926535897931;
+        public const double PI_D = 3.1415926535897931;
+        public const double PI_ = PI_D;
         public const float PI = 3.14159265359f;
         /// <summary> Euler's number. The base of the natural logarithm. f(x)=e^x is equal to its own derivative. </summary>
         public const double E_D = 2.7182818284590451;
@@ -40,8 +41,8 @@
         private const bool IsFloatFlushToZeroEnabled = FloatMinDenormal == 0f;
 
         public const double DoubleMinNormal = 2.2250738585072014e-308;
-        private const double DoubleMinDenormal = float.Epsilon;
-        private const bool IsDoubleFlushToZeroEnabled = FloatMinDenormal == 0f;
+        private const double DoubleMinDenormal = double.Epsilon;
+        private const bool IsDoubleFlushToZeroEnabled = DoubleMinDenormal == 0d;
 
         public const float FloatEpsilon = IsFloatFlushToZeroEnabled ? FloatMinNormal : FloatMinDenormal;
         public const double DoubleEpsilon = IsDoubleFlushToZeroEnabled ? DoubleMinNormal : DoubleMinDenormal;

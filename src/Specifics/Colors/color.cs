@@ -40,7 +40,7 @@ namespace DCFApixels.DataMath
         /// <summary> rgba(0, 1, 0, 1) </summary>
         public readonly static color green = new color(0f, 1f, 0f);
         /// <summary> rgba(0, 0, 1, 1) </summary>
-        public readonly static color blue = new color(0f, 0f, 0f);
+        public readonly static color blue = new color(0f, 0f, 1f);
         /// <summary> rgba(0, 0, 0, 0) </summary>
         public readonly static color clean = new color(0f, 0f, 0f, 0f);
 
@@ -86,14 +86,14 @@ namespace DCFApixels.DataMath
             get
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (color* array = &this) { return ((float*)array)[index]; }
             }
             set
             {
 #if (DEBUG && !DISABLE_DEBUG) || !DCFADATAMATH_DISABLE_SANITIZE_CHECKS
-                if (index > Count) { Throw.IndexOutOfRange(Count); }
+                if ((uint)index >= Count) { Throw.IndexOutOfRange(Count); }
 #endif
                 fixed (float* array = &r) { array[index] = value; }
             }
@@ -105,6 +105,12 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Constructors
+        [IN(LINE)]
+        public color(ReadOnlySpan<float> values)
+        {
+            if (values.Length < Count) Throw.ArgumentOutOfRange(nameof(values));
+            r = values[0]; g = values[1]; b = values[2]; a = values[3];
+        }
         [IN(LINE)] public color(color v) { this = v; }
         [IN(LINE)]
         public color(float r, float g, float b)
@@ -173,8 +179,8 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static color operator %(color a, color b) => new color(a.r % b.r, a.g % b.g, a.b % b.b, a.a % b.a);
         [IN(LINE)] public static color operator %(color a, float b) => new color(a.r % b, a.g % b, a.b % b, a.a % b);
         [IN(LINE)] public static color operator %(float a, color b) => new color(a % b.r, a % b.g, a % b.b, a % b.a);
-        [IN(LINE)] public static color operator %(color a, float4 b) => new color(a.r % b.z, a.g % b.y, a.b % b.z, a.a % b.w);
-        [IN(LINE)] public static color operator %(float4 a, color b) => new color(a.z % b.r, a.y % b.g, a.z % b.b, a.w % b.a);
+        [IN(LINE)] public static color operator %(color a, float4 b) => new color(a.r % b.x, a.g % b.y, a.b % b.z, a.a % b.w);
+        [IN(LINE)] public static color operator %(float4 a, color b) => new color(a.x % b.r, a.y % b.g, a.z % b.b, a.w % b.a);
 
         [IN(LINE)] public static color operator ++(color a) => new color(++a.r, ++a.g, ++a.b, ++a.a);
         [IN(LINE)] public static color operator --(color a) => new color(--a.r, --a.g, --a.b, --a.a);
@@ -195,9 +201,21 @@ namespace DCFApixels.DataMath
 
 
         #region Other
+        [IN(LINE)]
+        public void CopyTo(Span<float> destination)
+        {
+            if (!TryCopyTo(destination)) Throw.ArgumentDestinationTooShort(nameof(destination));
+        }
+        [IN(LINE)]
+        public bool TryCopyTo(Span<float> destination)
+        {
+            if (destination.Length < Count) return false;
+            destination[0] = r; destination[1] = g; destination[2] = b; destination[3] = a;
+            return true;
+        }
         [IN(LINE)] public override int GetHashCode() { return DM.Hash(this); }
         public override bool Equals(object o) { return o is color target && Equals(target); }
-        [IN(LINE)] public bool Equals(color a) { return r == a.r && g == a.g && b == a.b && this.a == a.a; }
+        [IN(LINE)] public bool Equals(color a) { return r.Equals(a.r) && g.Equals(a.g) && b.Equals(a.b) && this.a.Equals(a.a); }
         public override string ToString() { return $"{nameof(color)}({r}, {g}, {b}, {a})"; }
         public string ToString(string format, IFormatProvider formatProvider)
         {
@@ -212,7 +230,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Enumerator
-        VectorEnumerator<float, color> GetEnumerator() { return new VectorEnumerator<float, color>(this); }
+        public VectorEnumerator<float, color> GetEnumerator() { return new VectorEnumerator<float, color>(this); }
         VectorEnumerator<float, color> IEnumerableVector<float, color>.GetEnumerator() { return new VectorEnumerator<float, color>(this); }
         IEnumerator<float> IEnumerable<float>.GetEnumerator() { return new VectorEnumerator<float, color>(this); }
         IEnumerator IEnumerable.GetEnumerator() { return new VectorEnumerator<float, color>(this); }

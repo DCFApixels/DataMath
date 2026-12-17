@@ -43,6 +43,7 @@ namespace DCFApixels.DataMath
         Forward = 1 << 5,
         Before = 1 << 6,
         After = 1 << 7,
+        All = Left | Right | Down | Up | Back | Forward | Before | After,
     }
     public enum Axis { X, Y, Z, W, }
     [Flags]
@@ -53,6 +54,7 @@ namespace DCFApixels.DataMath
         Y = 1 << 1,
         Z = 1 << 2,
         W = 1 << 3,
+        All = X | Y | Z | W,
     }
     public enum AxisOrder
     {
@@ -126,7 +128,7 @@ namespace DCFApixels.DataMath
         }
         public static implicit operator Axis(Axis_ctor a) { return a.Value; }
         public static Axis operator ~(Axis_ctor a) { return ~a.Value; }
-        public static Axis operator &(Axis_ctor a, Axis_ctor b) { return a.Value | b.Value; }
+        public static Axis operator &(Axis_ctor a, Axis_ctor b) { return a.Value & b.Value; }
         public static Axis operator |(Axis_ctor a, Axis_ctor b) { return a.Value | b.Value; }
     }
     public readonly ref struct AxisFlags_ctor
@@ -146,7 +148,7 @@ namespace DCFApixels.DataMath
         }
         public static implicit operator AxisFlags(AxisFlags_ctor a) { return a.Value; }
         public static AxisFlags operator ~(AxisFlags_ctor a) { return ~a.Value; }
-        public static AxisFlags operator &(AxisFlags_ctor a, AxisFlags_ctor b) { return a.Value | b.Value; }
+        public static AxisFlags operator &(AxisFlags_ctor a, AxisFlags_ctor b) { return a.Value & b.Value; }
         public static AxisFlags operator |(AxisFlags_ctor a, AxisFlags_ctor b) { return a.Value | b.Value; }
     }
 
@@ -182,7 +184,7 @@ namespace DCFApixels.DataMath
         }
         public static implicit operator AADirection(AADirection_ctor a) { return a.Value; }
         public static AADirection operator ~(AADirection_ctor a) { return ~a.Value; }
-        public static AADirection operator &(AADirection_ctor a, AADirection_ctor b) { return a.Value | b.Value; }
+        public static AADirection operator &(AADirection_ctor a, AADirection_ctor b) { return a.Value & b.Value; }
         public static AADirection operator |(AADirection_ctor a, AADirection_ctor b) { return a.Value | b.Value; }
     }
     public readonly ref struct AADirectionFlags_ctor
@@ -206,7 +208,7 @@ namespace DCFApixels.DataMath
         }
         public static implicit operator AADirectionFlags(AADirectionFlags_ctor a) { return a.Value; }
         public static AADirectionFlags operator ~(AADirectionFlags_ctor a) { return ~a.Value; }
-        public static AADirectionFlags operator &(AADirectionFlags_ctor a, AADirectionFlags_ctor b) { return a.Value | b.Value; }
+        public static AADirectionFlags operator &(AADirectionFlags_ctor a, AADirectionFlags_ctor b) { return a.Value & b.Value; }
         public static AADirectionFlags operator |(AADirectionFlags_ctor a, AADirectionFlags_ctor b) { return a.Value | b.Value; }
     }
     #endregion
@@ -222,9 +224,9 @@ namespace DCFApixels.DataMath
 
     public static partial class DM
     {
-        private static object _cacheLock = new object();
-        private static readonly AADirection[][] _aaDirectionFlagsDecomposeCache = new AADirection[(1 << 8) - 1][];
-        private static readonly Axis[][] _axisFlagsDecomposeCache = new Axis[(1 << 4) - 1][];
+        private const AADirectionFlags NegativeDirections = AADirectionFlags.Left | AADirectionFlags.Down |
+            AADirectionFlags.Back | AADirectionFlags.Before;
+        private const AADirectionFlags PositiveDirections = AADirectionFlags.All ^ NegativeDirections;
 
         public static int Sign(AADirection a)
         {
@@ -256,11 +258,7 @@ namespace DCFApixels.DataMath
         }
         public static AADirectionFlags Abs(AADirectionFlags a)
         {
-            a &= ~AADirectionFlags.Left;
-            a &= ~AADirectionFlags.Down;
-            a &= ~AADirectionFlags.Back;
-            a &= ~AADirectionFlags.Before;
-            return a;
+            return (a & PositiveDirections) | (AADirectionFlags)((int)(a & NegativeDirections) << 1);
         }
         public static AADirection Negation(AADirection a)
         {
@@ -279,211 +277,105 @@ namespace DCFApixels.DataMath
         }
         public static AADirectionFlags Negation(AADirectionFlags a)
         {
-            AADirectionFlags result = AADirectionFlags.None;
-            foreach (var dir in Decompose(a))
+            return (AADirectionFlags)(((int)(a & NegativeDirections) << 1) | ((int)(a & PositiveDirections) >> 1));
+        }
+
+        // Each possible mask owns one contiguous slice. No locking or per-mask objects.
+        private static class FlagLookup
+        {
+            internal static readonly AADirection[] Directions = new AADirection[256 * 8];
+            internal static readonly Axis[] Axes = new Axis[16 * 4];
+
+            static FlagLookup()
             {
-                result |= new AADirectionFlags_ctor(Negation(dir));
+                for (int mask = 1; mask < 256; mask++)
+                {
+                    int pos = mask * 8;
+                    for (int i = 0; i < 8; i++)
+                        if ((mask & (1 << i)) != 0) Directions[pos++] = (AADirection)i;
+                }
+                for (int mask = 1; mask < 16; mask++)
+                {
+                    int pos = mask * 4;
+                    for (int i = 0; i < 4; i++)
+                        if ((mask & (1 << i)) != 0) Axes[pos++] = (Axis)i;
+                }
             }
-            return result;
         }
 
         public static ReadOnlySpan<AADirection> Decompose(AADirectionFlags flags)
         {
-            var result = _aaDirectionFlagsDecomposeCache[(byte)flags];
-            if (result != null)
-            {
-                return result;
-            }
-
-            byte index = (byte)flags;
-            lock (_cacheLock)
-            {
-                if (_aaDirectionFlagsDecomposeCache[index] != null)
-                {
-                    return _aaDirectionFlagsDecomposeCache[index];
-                }
-
-                int count = DMBits.Count((uint)flags);
-                AADirection[] directions = new AADirection[count];
-
-                if (count == 0)
-                {
-                    _aaDirectionFlagsDecomposeCache[index] = directions;
-                    return directions;
-                }
-
-                int pos = 0;
-                int mask = 1;
-
-                for (int i = 0; i < 8 && pos < count; i++)
-                {
-                    if (((int)flags & mask) != 0)
-                    {
-                        directions[pos++] = (AADirection)i;
-                    }
-                    mask <<= 1;
-                }
-
-                _aaDirectionFlagsDecomposeCache[index] = directions;
-                return directions;
-            }
+            int mask = (int)(flags & AADirectionFlags.All);
+            return new ReadOnlySpan<AADirection>(FlagLookup.Directions, mask * 8, DMBits.Count((uint)mask));
         }
         public static ReadOnlySpan<Axis> Decompose(AxisFlags flags)
         {
-            var result = _axisFlagsDecomposeCache[(byte)flags];
-            if (result != null)
-            {
-                return result;
-            }
-
-            byte index = (byte)flags;
-            lock (_cacheLock)
-            {
-                if (_axisFlagsDecomposeCache[index] != null)
-                {
-                    return _axisFlagsDecomposeCache[index];
-                }
-
-                int count = DMBits.Count((uint)flags);
-                Axis[] axiss = new Axis[count];
-
-                if (count == 0)
-                {
-                    _axisFlagsDecomposeCache[index] = axiss;
-                    return axiss;
-                }
-
-                int pos = 0;
-                int mask = 1;
-
-                for (int i = 0; i < 4 && pos < count; i++)
-                {
-                    if (((int)flags & mask) != 0)
-                    {
-                        axiss[pos++] = (Axis)i;
-                    }
-                    mask <<= 1;
-                }
-
-                _axisFlagsDecomposeCache[index] = axiss;
-                return axiss;
-            }
+            int mask = (int)(flags & AxisFlags.All);
+            return new ReadOnlySpan<Axis>(FlagLookup.Axes, mask * 4, DMBits.Count((uint)mask));
         }
 
+        private static int SampleIndex(int count, float value)
+        {
+            if (count == 0) throw new ArgumentException("Cannot sample an empty collection.");
+            if (!(value > 0f)) return 0;
+            return value >= 1f ? count - 1 : (int)((double)count * value);
+        }
 
-
-
-
-
-
-
-
-        #region GetRandom
         public static T GetRandom<T>(this IList<T> array, float value)
         {
-            int index = DM.Floor2Int(array.Count * value);
-            return array[index];
+            return array[SampleIndex(array.Count, value)];
         }
         public static ref T GetRandom<T>(this T[] array, float value)
         {
-            int index = DM.Floor2Int(array.Length * value);
-            return ref array[index];
+            return ref array[SampleIndex(array.Length, value)];
         }
         public static ref readonly T GetRandom<T>(this ReadOnlySpan<T> array, float value)
         {
-            int index = DM.Floor2Int(array.Length * value);
-            return ref array[index];
+            return ref array[SampleIndex(array.Length, value)];
+        }
+
+        // Positive, finite weights own half-open intervals. A sample of 1 selects
+        // the last positive weight. With no usable weights use the uniform rule.
+        private static int WeightedIndex<T>(ReadOnlySpan<T> span, IList<T> list, float value) where T : IWeighted
+        {
+            int count = list == null ? span.Length : list.Count;
+            double total = 0;
+            int last = -1;
+            for (int i = 0; i < count; i++)
+            {
+                float weight = list == null ? span[i].Weight : list[i].Weight;
+                if (!(weight > 0f) || float.IsInfinity(weight)) continue;
+                total += weight;
+                last = i;
+            }
+            if (last < 0) return SampleIndex(count, value);
+            if (value >= 1f) return last;
+
+            double target = value > 0f ? value * total : 0;
+            double sum = 0;
+            for (int i = 0; i < last; i++)
+            {
+                float weight = list == null ? span[i].Weight : list[i].Weight;
+                if (!(weight > 0f) || float.IsInfinity(weight)) continue;
+                sum += weight;
+                if (target < sum) return i;
+            }
+            return last;
         }
         public static T GetRandomWeighted<T>(this IList<T> array, float value) where T : IWeighted
         {
-            float totalWeight = 0;
-            int iMax = array.Count;
-            for (int i = 0; i < iMax; i++)
-            {
-                totalWeight += array[i].Weight;
-            }
-            if (totalWeight <= 0) { return GetRandom(array, value); }
-
-            float targetWeight = value * totalWeight;
-            float accumulatedWeight = 0;
-            for (int i = 0; i < iMax; i++)
-            {
-                accumulatedWeight += array[i].Weight;
-                if (targetWeight <= accumulatedWeight)
-                {
-                    return array[i];
-                }
-            }
-            return array[iMax - 1];
+            return array[WeightedIndex(default, array, value)];
         }
         public static ref T GetRandomWeighted<T>(this T[] array, float value) where T : IWeighted
         {
-            float totalWeight = 0;
-            for (int i = 0; i < array.Length; i++)
-            {
-                totalWeight += array[i].Weight;
-            }
-            if (totalWeight <= 0) { return ref GetRandom(array, value); }
-
-            float targetWeight = value * totalWeight;
-            float accumulatedWeight = 0;
-            for (int i = 0; i < array.Length; i++)
-            {
-                accumulatedWeight += array[i].Weight;
-                if (targetWeight <= accumulatedWeight)
-                {
-                    return ref array[i];
-                }
-            }
-            return ref array[array.Length - 1];
+            return ref array[WeightedIndex<T>(array, null, value)];
         }
         public static ref readonly T GetRandomWeighted<T>(this ReadOnlySpan<T> array, float value) where T : IWeighted
         {
-            float totalWeight = 0;
-            for (int i = 0; i < array.Length; i++)
-            {
-                totalWeight += array[i].Weight;
-            }
-            if (totalWeight <= 0) { return ref GetRandom(array, value); }
-
-            float targetWeight = value * totalWeight;
-            float accumulatedWeight = 0;
-            for (int i = 0; i < array.Length; i++)
-            {
-                accumulatedWeight += array[i].Weight;
-                if (targetWeight <= accumulatedWeight)
-                {
-                    return ref array[i];
-                }
-            }
-            return ref array[array.Length - 1];
+            return ref array[WeightedIndex(array, null, value)];
         }
-        #endregion
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     }
 
-
-
-    public static partial class DM
-    {
-    }
     public static partial class DMGrid
     {
         public static readonly int2[] NeighborOffsetsCross = new int2[]
@@ -504,6 +396,7 @@ namespace DCFApixels.DataMath
         public static ref T Get<T>(this T[] array, int pos, int size, AxisOrder order = AxisOrder.X) { return ref array[ToIndex(pos, size, order)]; }
         public static ref T Get<T>(this T[] array, int2 pos, int2 size, AxisOrder order = AxisOrder.XY) { return ref array[ToIndex(pos, size, order)]; }
         public static ref T Get<T>(this T[] array, int3 pos, int3 size, AxisOrder order = AxisOrder.XYZ) { return ref array[ToIndex(pos, size, order)]; }
+        public static ref T Get<T>(this T[] array, int4 pos, int4 size, AxisOrder order = AxisOrder.XYZW) { return ref array[ToIndex(pos, size, order)]; }
         public static int ToIndex(int pos, int size, AxisOrder order = AxisOrder.X) { return pos; }
         public static int ToIndex(int2 pos, int2 size, AxisOrder order = AxisOrder.XY)
         {
@@ -511,7 +404,7 @@ namespace DCFApixels.DataMath
             {
                 case AxisOrder.XY: return pos.x + pos.y * size.x;
                 case AxisOrder.YX: return pos.y + pos.x * size.y;
-                default: throw new System.ArgumentException($"Íåèçâåñòíûé ïîðÿäîê îñåé: {order}", nameof(order));
+                default: throw new System.ArgumentException($"ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ñ‹Ð¹ Ð¿Ð¾Ñ€ÑÐ´Ð¾Ðº Ð¾ÑÐµÐ¹: {order}", nameof(order));
             }
         }
         public static int ToIndex(int3 pos, int3 size, AxisOrder order = AxisOrder.XYZ)
@@ -524,9 +417,60 @@ namespace DCFApixels.DataMath
                 case AxisOrder.YZX: return pos.y + pos.z * size.y + pos.x * size.y * size.z;
                 case AxisOrder.ZXY: return pos.z + pos.x * size.z + pos.y * size.z * size.x;
                 case AxisOrder.ZYX: return pos.z + pos.y * size.z + pos.x * size.z * size.y;
-                default: throw new System.ArgumentException($"Íåèçâåñòíûé ïîðÿäîê îñåé: {order}", nameof(order));
+                default: throw new System.ArgumentException($"ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ñ‹Ð¹ Ð¿Ð¾Ñ€ÑÐ´Ð¾Ðº Ð¾ÑÐµÐ¹: {order}", nameof(order));
             }
         }
+        private static int4 Axes(AxisOrder order)
+        {
+            switch (order)
+            {
+                case AxisOrder.XYZW: return new int4(0, 1, 2, 3);
+                case AxisOrder.YXZW: return new int4(1, 0, 2, 3);
+                case AxisOrder.XZYW: return new int4(0, 2, 1, 3);
+                case AxisOrder.ZXYW: return new int4(2, 0, 1, 3);
+                case AxisOrder.YZXW: return new int4(1, 2, 0, 3);
+                case AxisOrder.ZYXW: return new int4(2, 1, 0, 3);
+                case AxisOrder.XYWZ: return new int4(0, 1, 3, 2);
+                case AxisOrder.YXWZ: return new int4(1, 0, 3, 2);
+                case AxisOrder.XWYZ: return new int4(0, 3, 1, 2);
+                case AxisOrder.WXYZ: return new int4(3, 0, 1, 2);
+                case AxisOrder.YWXZ: return new int4(1, 3, 0, 2);
+                case AxisOrder.WYXZ: return new int4(3, 1, 0, 2);
+                case AxisOrder.XZWY: return new int4(0, 2, 3, 1);
+                case AxisOrder.ZXWY: return new int4(2, 0, 3, 1);
+                case AxisOrder.XWZY: return new int4(0, 3, 2, 1);
+                case AxisOrder.WXZY: return new int4(3, 0, 2, 1);
+                case AxisOrder.ZWXY: return new int4(2, 3, 0, 1);
+                case AxisOrder.WZXY: return new int4(3, 2, 0, 1);
+                case AxisOrder.YZWX: return new int4(1, 2, 3, 0);
+                case AxisOrder.ZYWX: return new int4(2, 1, 3, 0);
+                case AxisOrder.YWZX: return new int4(1, 3, 2, 0);
+                case AxisOrder.WYZX: return new int4(3, 1, 2, 0);
+                case AxisOrder.ZWYX: return new int4(2, 3, 1, 0);
+                case AxisOrder.WZYX: return new int4(3, 2, 1, 0);
+                default: throw new ArgumentOutOfRangeException(nameof(order));
+            }
+        }
+
+        public static int ToIndex(int4 pos, int4 size, AxisOrder order = AxisOrder.XYZW)
+        {
+            int4 a = Axes(order);
+            return pos[a.x] + size[a.x] * (pos[a.y] + size[a.y] * (pos[a.z] + size[a.z] * pos[a.w]));
+        }
+
+        public static int4 FromIndex(int index, int4 size, AxisOrder order = AxisOrder.XYZW)
+        {
+            int4 a = Axes(order);
+            int4 result = default;
+            result[a.x] = index % size[a.x];
+            index /= size[a.x];
+            result[a.y] = index % size[a.y];
+            index /= size[a.y];
+            result[a.z] = index % size[a.z];
+            result[a.w] = index / size[a.z];
+            return result;
+        }
+
         public static int FromIndex(int index, int size, AxisOrder order = AxisOrder.X) { return index; }
         public static int2 FromIndex(int index, int2 size, AxisOrder order = AxisOrder.XY)
         {
@@ -546,7 +490,7 @@ namespace DCFApixels.DataMath
                     break;
 
                 default:
-                    throw new System.ArgumentException($"Íåèçâåñòíûé ïîðÿäîê îñåé: {order}", nameof(order));
+                    throw new System.ArgumentException($"ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ñ‹Ð¹ Ð¿Ð¾Ñ€ÑÐ´Ð¾Ðº Ð¾ÑÐµÐ¹: {order}", nameof(order));
             }
 
             return result;
@@ -605,7 +549,7 @@ namespace DCFApixels.DataMath
                     break;
 
                 default:
-                    throw new System.ArgumentException($"Íåèçâåñòíûé ïîðÿäîê îñåé: {order}", nameof(order));
+                    throw new System.ArgumentException($"ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ñ‹Ð¹ Ð¿Ð¾Ñ€ÑÐ´Ð¾Ðº Ð¾ÑÐµÐ¹: {order}", nameof(order));
             }
 
             return result;
@@ -615,25 +559,25 @@ namespace DCFApixels.DataMath
         public static bool Contains(int3 pos, int3 gridSize) { return DM.All(pos >= 0) && DM.All(pos < gridSize); }
         public static bool Contains(int4 pos, int4 gridSize) { return DM.All(pos >= 0) && DM.All(pos < gridSize); }
 
-        public static bool Contains(int pos, int size, int gridSize) { return DM.All(pos >= 0) && DM.All(pos <= gridSize - size); }
-        public static bool Contains(int2 pos, int2 size, int2 gridSize) { return DM.All(pos >= 0) && DM.All(pos <= gridSize - size); }
-        public static bool Contains(int3 pos, int3 size, int3 gridSize) { return DM.All(pos >= 0) && DM.All(pos <= gridSize - size); }
-        public static bool Contains(int4 pos, int4 size, int4 gridSize) { return DM.All(pos >= 0) && DM.All(pos <= gridSize - size); }
+        public static bool Contains(int pos, int size, int gridSize) { return DM.All(pos >= 0) && DM.All(size >= 0) && DM.All(size <= gridSize) && DM.All(pos <= gridSize - size); }
+        public static bool Contains(int2 pos, int2 size, int2 gridSize) { return DM.All(pos >= 0) && DM.All(size >= 0) && DM.All(size <= gridSize) && DM.All(pos <= gridSize - size); }
+        public static bool Contains(int3 pos, int3 size, int3 gridSize) { return DM.All(pos >= 0) && DM.All(size >= 0) && DM.All(size <= gridSize) && DM.All(pos <= gridSize - size); }
+        public static bool Contains(int4 pos, int4 size, int4 gridSize) { return DM.All(pos >= 0) && DM.All(size >= 0) && DM.All(size <= gridSize) && DM.All(pos <= gridSize - size); }
 
-        public static bool Overlaps(int pos, int size, int gridSize) { return DM.All(pos + size > 0) && DM.All(pos < gridSize); }
-        public static bool Overlaps(int2 pos, int2 size, int2 gridSize) { return DM.All(pos + size > 0) && DM.All(pos < gridSize); }
-        public static bool Overlaps(int3 pos, int3 size, int3 gridSize) { return DM.All(pos + size > 0) && DM.All(pos < gridSize); }
-        public static bool Overlaps(int4 pos, int4 size, int4 gridSize) { return DM.All(pos + size > 0) && DM.All(pos < gridSize); }
+        public static bool Overlaps(int pos, int size, int gridSize) { return DM.All(size > 0) && DM.All(gridSize > 0) && DM.All(pos > -size) && DM.All(pos < gridSize); }
+        public static bool Overlaps(int2 pos, int2 size, int2 gridSize) { return DM.All(size > 0) && DM.All(gridSize > 0) && DM.All(pos > -size) && DM.All(pos < gridSize); }
+        public static bool Overlaps(int3 pos, int3 size, int3 gridSize) { return DM.All(size > 0) && DM.All(gridSize > 0) && DM.All(pos > -size) && DM.All(pos < gridSize); }
+        public static bool Overlaps(int4 pos, int4 size, int4 gridSize) { return DM.All(size > 0) && DM.All(gridSize > 0) && DM.All(pos > -size) && DM.All(pos < gridSize); }
 
-        public static int Clamp(int pos, int gridSize) { return DM.Clamp(pos, 0, gridSize); }
-        public static int2 Clamp(int2 pos, int2 gridSize) { return DM.Clamp(pos, 0, gridSize); }
-        public static int3 Clamp(int3 pos, int3 gridSize) { return DM.Clamp(pos, 0, gridSize); }
-        public static int4 Clamp(int4 pos, int4 gridSize) { return DM.Clamp(pos, 0, gridSize); }
+        public static int Clamp(int pos, int gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize, 1) - 1); }
+        public static int2 Clamp(int2 pos, int2 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize, 1) - 1); }
+        public static int3 Clamp(int3 pos, int3 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize, 1) - 1); }
+        public static int4 Clamp(int4 pos, int4 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize, 1) - 1); }
 
-        public static int Clamp(int pos, int size, int gridSize) { return DM.Clamp(pos, 0, gridSize - size); }
-        public static int2 Clamp(int2 pos, int2 size, int2 gridSize) { return DM.Clamp(pos, 0, gridSize - size); }
-        public static int3 Clamp(int3 pos, int3 size, int3 gridSize) { return DM.Clamp(pos, 0, gridSize - size); }
-        public static int4 Clamp(int4 pos, int4 size, int4 gridSize) { return DM.Clamp(pos, 0, gridSize - size); }
+        public static int Clamp(int pos, int size, int gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize - size, 0)); }
+        public static int2 Clamp(int2 pos, int2 size, int2 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize - size, 0)); }
+        public static int3 Clamp(int3 pos, int3 size, int3 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize - size, 0)); }
+        public static int4 Clamp(int4 pos, int4 size, int4 gridSize) { return DM.Clamp(pos, 0, DM.Max(gridSize - size, 0)); }
 
 
         public static int ClampOverlaps(int pos, int size, int gridSize) { return DM.Clamp(pos, -size + 1, gridSize - 1); }
@@ -641,45 +585,36 @@ namespace DCFApixels.DataMath
         public static int3 ClampOverlaps(int3 pos, int3 size, int3 gridSize) { return DM.Clamp(pos, -size + 1, gridSize - 1); }
         public static int4 ClampOverlaps(int4 pos, int4 size, int4 gridSize) { return DM.Clamp(pos, -size + 1, gridSize - 1); }
 
-        public static int LineralSize(int gridSize) { return gridSize; }
-        public static int LineralSize(int2 gridSize) { return gridSize.x * gridSize.y; }
-        public static int LineralSize(int3 gridSize) { return gridSize.x * gridSize.y * gridSize.z; }
-        public static int LineralSize(int4 gridSize) { return gridSize.x * gridSize.y * gridSize.z * gridSize.w; }
+        public static int LinearSize(int gridSize) => gridSize;
+        public static int LinearSize(int2 gridSize) => checked(gridSize.x * gridSize.y);
+        public static int LinearSize(int3 gridSize) => checked(gridSize.x * gridSize.y * gridSize.z);
+        public static int LinearSize(int4 gridSize) => checked(gridSize.x * gridSize.y * gridSize.z * gridSize.w);
 
-        public static bool IsIndexValid(int index, int3 gridSize) { return index >= 0 && index < LineralSize(gridSize); }
+        // Kept for callers using the original spelling.
+        public static int LineralSize(int gridSize) => LinearSize(gridSize);
+        public static int LineralSize(int2 gridSize) => LinearSize(gridSize);
+        public static int LineralSize(int3 gridSize) => LinearSize(gridSize);
+        public static int LineralSize(int4 gridSize) => LinearSize(gridSize);
 
+        public static bool IsIndexValid(int index, int gridSize) => index >= 0 && index < gridSize;
+        public static bool IsIndexValid(int index, int2 gridSize) =>
+            index >= 0 && gridSize.x > 0 && index / gridSize.x < gridSize.y;
+        public static bool IsIndexValid(int index, int3 gridSize) =>
+            index >= 0 && gridSize.x > 0 && gridSize.y > 0 && index / gridSize.x / gridSize.y < gridSize.z;
+        public static bool IsIndexValid(int index, int4 gridSize) =>
+            index >= 0 && gridSize.x > 0 && gridSize.y > 0 && gridSize.z > 0 && index / gridSize.x / gridSize.y / gridSize.z < gridSize.w;
 
+        public static int RemapIndex(int2 subGridMin, int2 subGridSize, int subIndex, int2 size, AxisOrder order = AxisOrder.XY)
+        {
+            return ToIndex(subGridMin + FromIndex(subIndex, subGridSize, order), size, order);
+        }
         public static int RemapIndex(int3 subGridMin, int3 subGridSize, int subIndex, int3 size, AxisOrder order = AxisOrder.XYZ)
         {
             return ToIndex(subGridMin + FromIndex(subIndex, subGridSize, order), size, order);
         }
-        //public static int3 MoveInDirection(int3 coords, int direction)
-        //{
-        //    switch (direction)
-        //    {
-        //        case 0: return coords + new int3(1, 0, 0);  // +X
-        //        case 1: return coords + new int3(-1, 0, 0); // -X
-        //        case 2: return coords + new int3(0, 1, 0);  // +Y
-        //        case 3: return coords + new int3(0, -1, 0); // -Y
-        //        case 4: return coords + new int3(0, 0, 1);  // +Z
-        //        case 5: return coords + new int3(0, 0, -1); // -Z
-        //        default: return coords;
-        //    }
-        //}
-        //public static int3[] GetValidNeighbors(int3 coords, int3 gridSize)
-        //{
-        //    var neighbors = new System.Collections.Generic.List<int3>(6);
-        //
-        //    for (int dir = 0; dir < 6; dir++)
-        //    {
-        //        var neighbor = MoveInDirection(coords, dir);
-        //        if (AreCoordinatesValid(neighbor, gridSize))
-        //        {
-        //            neighbors.Add(neighbor);
-        //        }
-        //    }
-        //
-        //    return neighbors.ToArray();
-        //}
+        public static int RemapIndex(int4 subGridMin, int4 subGridSize, int subIndex, int4 size, AxisOrder order = AxisOrder.XYZW)
+        {
+            return ToIndex(subGridMin + FromIndex(subIndex, subGridSize, order), size, order);
+        }
     }
 }

@@ -53,14 +53,14 @@ namespace DCFApixels.DataMath
             [IN(LINE)]
             get { return DM.Min(a, b); }
             [IN(LINE)]
-            set { int3 currentMax = max; src = value; dir = currentMax - value; }
+            set { var line = new intline3(this); line.min = value; this = new intray3(line); }
         }
         public int3 max
         {
             [IN(LINE)]
             get { return DM.Max(a, b); }
             [IN(LINE)]
-            set { int3 currentMin = min; dir = value - currentMin; src = currentMin; }
+            set { var line = new intline3(this); line.max = value; this = new intray3(line); }
         }
         public float3 center
         {
@@ -95,7 +95,7 @@ namespace DCFApixels.DataMath
         #endregion
 
         #region Other
-        [IN(LINE)] public override int GetHashCode() { return DM.Hash(src) ^ DM.Hash(dir); }
+        [IN(LINE)] public override int GetHashCode() { return unchecked((DM.Hash(src) * 397) ^ DM.Hash(dir)); }
         public override bool Equals(object o) { return o is intray3 target && Equals(target); }
         [IN(LINE)] public bool Equals(intray3 a) { return DM.All(src == a.src && dir == a.dir); }
         [IN(LINE)] public override string ToString() { return $"{nameof(intray3)}({src}, {dir})"; }

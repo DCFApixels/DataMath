@@ -37,11 +37,7 @@ namespace DCFApixels.DataMath.Internal
         [IN(NO_LINE)]
         public static void ArgumentDestinationTooShort(string argumentName = null)
         {
-            if (string.IsNullOrEmpty(argumentName))
-            {
-                argumentName = "value";
-            }
-            throw new ArgumentOutOfRangeException("Destination Too Short");
+            throw new ArgumentOutOfRangeException(argumentName ?? "destination", "Destination is too short.");
         }
 
 

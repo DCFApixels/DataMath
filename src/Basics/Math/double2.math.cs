@@ -50,13 +50,13 @@ namespace DCFApixels.DataMath
         /// <summary> Clamps the value between -1 and 1. </summary>
         [IN(LINE)] public static double2 ClampMirror1(double2 a) { return Clamp(a, -1d, 1d); }
 
-        [IN(LINE)] public static double2 Repeat(double2 a, double2 length) { return Clamp(a - Floor(a / length) * length, 0d, length); }
-        [IN(LINE)] public static double2 Repeat(double2 a, double2 min, double2 max) { return Repeat(a, max - min) + min; }
+        [IN(LINE)] public static double2 Repeat(double2 a, double2 length) { return new double2(Repeat(a.x, length.x), Repeat(a.y, length.y)); }
+        [IN(LINE)] public static double2 Repeat(double2 a, double2 min, double2 max) { return new double2(Repeat(a.x, min.x, max.x), Repeat(a.y, min.y, max.y)); }
         [IN(LINE)] public static double2 Repeat01(double2 a) { return Repeat(a, 1d); }
         [IN(LINE)] public static double2 RepeatMirror1(double2 a) { return Repeat(a, -1d, 1d); }
 
-        [IN(LINE)] public static double2 PingPong(double2 a, double2 length) { return length - Abs(Repeat(a, length * 2d) - length); }
-        [IN(LINE)] public static double2 PingPong(double2 a, double2 min, double2 max) { return PingPong(a, max - min) + min; }
+        [IN(LINE)] public static double2 PingPong(double2 a, double2 length) { return new double2(PingPong(a.x, length.x), PingPong(a.y, length.y)); }
+        [IN(LINE)] public static double2 PingPong(double2 a, double2 min, double2 max) { return new double2(PingPong(a.x, min.x, max.x), PingPong(a.y, min.y, max.y)); }
         [IN(LINE)] public static double2 PingPong01(double2 a) { return PingPong(a, 1d); }
         [IN(LINE)] public static double2 PingPongMirror1(double2 a) { return PingPong(a, -1d, 1d); }
         #endregion
@@ -66,7 +66,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static double2 SmoothStep(double2 from, double2 to, double2 a)
         {
-            var t = Clamp01((a - from) / (to - from));
+            var t = UnLerpClamp(from, to, a);
             return t * t * (3.0d - (2.0d * t));
         }
         /// <summary> Clamps the value between 0 and 1. </summary>
@@ -97,7 +97,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double2 LerpClamp(double2 start, double2 end, double2 t) { return Lerp(start, end, Clamp01(t)); }
         [IN(LINE)] public static double2 LerpRepeat(double2 start, double2 end, double2 t) { return Lerp(start, end, Repeat01(t)); }
 
-        [IN(LINE)] public static double2 UnLerp(double2 start, double2 end, double2 a) { return (a - start) / (end - start); }
+        [IN(LINE)] public static double2 UnLerp(double2 start, double2 end, double2 a) { return new double2(UnLerp(start.x, end.x, a.x), UnLerp(start.y, end.y, a.y)); }
         [IN(LINE)] public static double2 UnLerpClamp(double2 start, double2 end, double2 a) { return Clamp01(UnLerp(start, end, a)); }
         [IN(LINE)] public static double2 UnLerpRepeat(double2 start, double2 end, double2 a) { return Repeat01(UnLerp(start, end, a)); }
 
@@ -143,24 +143,12 @@ namespace DCFApixels.DataMath
         }
 
         [IN(LINE)]
-        public static double2 LerpAngle(double2 start, double2 end, double t)
-        {
-            double2 angle = Repeat(end - start, 360d);
-            if (angle > 180d) { angle -= 360d; }
-            //double angle = Repeat(end - start, -180d, 180d);
-            return start + angle * t;
-        }
+        public static double2 LerpAngle(double2 start, double2 end, double t) { return start + DeltaAngle(start, end) * t; }
         [IN(LINE)] public static double2 LerpAngleClamp(double2 start, double2 end, double t) { return LerpAngle(start, end, Clamp01(t)); }
         [IN(LINE)] public static double2 LerpAngleRepeat(double2 start, double2 end, double t) { return LerpAngle(start, end, Repeat01(t)); }
 
         [IN(LINE)]
-        public static double2 DeltaAngle(double2 current, double2 target)
-        {
-            double2 angle = Repeat(target - current, 360d);
-            if (angle > 180d) { angle -= 360d; }
-            //double angle = Repeat(end - start, -180d, 180d);
-            return angle;
-        }
+        public static double2 DeltaAngle(double2 current, double2 target) { return new double2(DeltaAngle(current.x, target.x), DeltaAngle(current.y, target.y)); }
         [IN(LINE)]
         public static double Angle(double2 from, double2 to)
         {
@@ -174,42 +162,24 @@ namespace DCFApixels.DataMath
         public static double2 MoveTowards(double2 from, double2 to, double distance)
         {
             double2 dif = to - from;
-            double len = dif.Length;
-            if (len <= distance) { return to; }
+            double len = Length(dif);
+            if (len == 0 || len <= distance) return to;
             return from + dif / len * distance;
         }
         [IN(LINE)]
         public static double2 MoveTowards(double2 from, double2 to, double distance, out double excess)
         {
-            if (distance == 0)
-            {
-                excess = 0;
-                return from;
-            }
             double2 dif = to - from;
-            double lensqr = LengthSq(dif);
-            if (lensqr == 0f)
-            {
-                excess = distance;
-                return to;
-            }
-            double len = Sqrt(lensqr);
-            excess = distance - len;
-            if (excess > -double.Epsilon)
-            {
-                return to;
-            }
-
+            double len = Length(dif);
+            excess = Max(0d, distance - len);
+            if (len == 0 || len <= distance) return to;
             return from + dif / len * distance;
         }
         [IN(LINE)]
         public static double2 MoveTowardsAngle(double2 current, double2 target, double maxDelta)
         {
             double2 delta = DeltaAngle(current, target);
-            if (0d - maxDelta < delta && delta < maxDelta)
-            {
-                return target;
-            }
+            if (maxDelta >= 0 && LengthSq(delta) <= maxDelta * maxDelta) return target;
             return MoveTowards(current, current + delta, maxDelta);
         }
         #endregion
@@ -229,13 +199,13 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double2 GammaToLinearSpace(double2 a) { const double Gamma = 2.2d; return Pow(a, Gamma); }
         [IN(LINE)] public static double2 LinearToGammaSpace(double2 a) { const double InverseGamma = 1.0d / 2.2d; return Pow(a, InverseGamma); }
         /// <summary> Convert Radians to Degrees. x * 57.296~ </summary>
-        [IN(LINE)] public static double2 Degrees(double2 radians) { return radians * Rad2Deg; }
+        [IN(LINE)] public static double2 Degrees(double2 radians) { return radians * Rad2Deg_D; }
         /// <summary> Convert Degrees to Radians. x * 0.0175~ </summary>
-        [IN(LINE)] public static double2 Radians(double2 degrees) { return degrees * Deg2Rad; }
+        [IN(LINE)] public static double2 Radians(double2 degrees) { return degrees * Deg2Rad_D; }
         #endregion
 
         #region Approximately
-        [IN(LINE)] public static bool2 Approximately(double2 a, double2 b) { return Approximately(a, b, CMax(1E-06f * Max(Abs(a), Abs(b)), FloatEpsilon * 8d)); }
+        [IN(LINE)] public static bool2 Approximately(double2 a, double2 b) { return new bool2(Approximately(a.x, b.x), Approximately(a.y, b.y)); }
         [IN(LINE)] public static bool2 Approximately(double2 a, double2 b, double2 tolerance) { return Abs(b - a) < tolerance; }
         #endregion
 
@@ -255,10 +225,10 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static double2 NormalizeSafe(double2 a, double2 defaultvalue = default)
         {
-            var len = Dot(a, a);
-            return Select(defaultvalue, RSqrt(len) * a, len > FloatMinNormal);
+            var lenSq = Dot(a, a);
+            return lenSq >= DoubleMinNormal && IsFinite(lenSq) ? RSqrt(lenSq) * a : defaultvalue;
         }
-        [IN(LINE)] public static bool IsNormalized(double2 a) { return Approximately(CSum(a) - 1d, 0d, DoubleZeroTolerance); }
+        [IN(LINE)] public static bool IsNormalized(double2 a) { return Abs(LengthSq(a) - 1) < DoubleZeroTolerance; }
         #endregion
 
         #region Other
@@ -266,8 +236,10 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static double2 ProjectSafe(double2 a, double2 ontoB, double2 defaultValue = default)
         {
-            var proj = Project(a, ontoB);
-            return Select(defaultValue, proj, All(IsInfinity(proj)));
+            var lenSq = Dot(ontoB, ontoB);
+            if (lenSq == 0 || !IsFinite(lenSq)) return defaultValue;
+            var proj = (Dot(a, ontoB) / lenSq) * ontoB;
+            return All(IsFinite(proj)) ? proj : defaultValue;
         }
         [IN(LINE)] public static double2 Reflect(double2 v, double2 n) { return v - 2d * n * Dot(v, n); }
 
@@ -290,7 +262,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double2 Sq(double2 a) { return a * a; }
         [IN(LINE)] public static double2 Sqrt(double2 a) { return new double2(Sqrt(a.x), Sqrt(a.y)); }
         [IN(LINE)] public static double2 RSqrt(double2 a) { return 1f / Sqrt(a); }
-        [IN(LINE)] public static double2 Pow(double2 a, double2 b) { return new double2(Pow(a.x, a.y), Pow(a.y, a.y)); }
+        [IN(LINE)] public static double2 Pow(double2 a, double2 b) { return new double2(Pow(a.x, b.x), Pow(a.y, b.y)); }
         [IN(LINE)] public static double2 Exp(double2 pow) { return new double2(Exp(pow.x), Exp(pow.y)); }
         [IN(LINE)] public static double2 Exp2(double2 pow) { return new double2(Exp2(pow.x), Exp2(pow.y)); }
         [IN(LINE)] public static double2 Exp10(double2 pow) { return new double2(Exp10(pow.x), Exp10(pow.y)); }
@@ -305,9 +277,9 @@ namespace DCFApixels.DataMath
         [IN(LINE)] public static double2 Truncate(double2 a) { return new double2(Truncate(a.x), Truncate(a.y)); }
 
         [IN(LINE)] public static bool2 Contains(double2 rangePos, double2 rangeSize, double2 pos) { return Contains(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool2 Contains(double2 rangePos, double2 rangeSize, double2 pos, double2 size) { return (pos >= rangePos) && (pos <= rangeSize + rangePos - size); }
+        [IN(LINE)] public static bool2 Contains(double2 rangePos, double2 rangeSize, double2 pos, double2 size) { return new bool2(Contains(rangePos.x, rangeSize.x, pos.x, size.x), Contains(rangePos.y, rangeSize.y, pos.y, size.y)); }
         [IN(LINE)] public static bool2 Overlaps(double2 rangePos, double2 rangeSize, double2 pos) { return Overlaps(rangePos, rangeSize, pos, 1); }
-        [IN(LINE)] public static bool2 Overlaps(double2 rangePos, double2 rangeSize, double2 pos, double2 size) { return (pos > rangePos - size) && (pos < rangeSize + rangePos); }
+        [IN(LINE)] public static bool2 Overlaps(double2 rangePos, double2 rangeSize, double2 pos, double2 size) { return new bool2(Overlaps(rangePos.x, rangeSize.x, pos.x, size.x), Overlaps(rangePos.y, rangeSize.y, pos.y, size.y)); }
         #endregion
 
 
@@ -317,7 +289,7 @@ namespace DCFApixels.DataMath
         [IN(LINE)]
         public static int Hash(double2 v)
         {
-            throw new NotImplementedException();
+            return Hash<double2>(v);
         }
         #endregion
 
