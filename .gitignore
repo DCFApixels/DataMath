@@ -78,3 +78,5 @@ crashlytics-build.properties
 /[Bb]in/
 /Tests~/[Bb]in/
 /Tests~/[Oo]bj/
+/CodeGen~/[Bb]in/
+/CodeGen~/[Oo]bj/

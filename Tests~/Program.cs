@@ -7,7 +7,8 @@ internal static class Program
         try
         {
             int checks = BasicsTests.Run() + RangesTests.Run() + RandomTests.Run() + GridTests.Run()
-                + RotationTests.Run() + ColorTests.Run() + EaseTests.Run() + SwizzleTests.Run();
+                + RotationTests.Run() + ColorTests.Run() + EaseTests.Run() + SwizzleTests.Run()
+                + MatrixTests.Run() + MatrixViewTests.Run() + MatrixInverseTests.Run() + MatrixTransformTests.Run();
             Console.WriteLine($"DataMath passed {checks} checks.");
             return 0;
         }

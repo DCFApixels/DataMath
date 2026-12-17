@@ -50,6 +50,63 @@ rotation.CopyTo(buffer);                     // x, y, z, w
 var copy = new quat(buffer);
 ```
 
+## Матрицы
+
+Размер указывается как число строк × число столбцов. Доступны все 45 сочетаний от 2×2 до 4×4 для `bool`, `int`, `uint`, `float` и `double`. Скалярный конструктор заполняет все ячейки одним значением. У каждого типа есть `zero`, у квадратных также `identity`.
+
+```csharp
+var a = new float2x3(
+    1, 2, 3,
+    4, 5, 6);
+var b = new float3x2(
+    7,  8,
+    9, 10,
+   11, 12);
+
+float2x2 product = Mul(a, b);                // (58, 64) и (139, 154)
+float2x3 squares = a * a;                    // поэлементное произведение
+float2 result = Mul(a, new float3(1, 0, 1)); // (4, 10)
+float3x2 transposed = Transpose(a);
+float2x3 positive = Select(float2x3.zero, a, a > 0f);
+```
+
+- Поля `c0`, `c1` и далее хранят **столбцы**. Конструктор из векторов тоже принимает столбцы. Для строк используйте `FromRows`. Выражение `a[1]` возвращает второй столбец по значению. Для записи одной ячейки равнозначны `a[0, 1]`, `a.m01` и `a.c1.x`. Для замены целого ряда есть `SetRow` и `SetColumn`.
+- Конструктор из отдельных чисел, `ReadOnlySpan<T>`, `CopyTo` и `TryCopyTo` используют порядок **по строкам**. Это относится к обмену данными, в памяти поля идут по столбцам.
+- `Mul` поддерживает числовые матрицы совместимых размеров и векторы с обеих сторон. Арифметические операторы работают поэлементно, сравнения возвращают булевы матрицы. Для проверки масок есть `All` и `Any`.
+- Для квадратных `float` и `double` доступны `Determinant`, `TryInverse` и `Inverse`. Для нечислового или бесконечного входа, численно вырожденной матрицы и переполнения `TryInverse` возвращает `false` и нулевой результат, `Inverse` выбрасывает `InvalidOperationException`.
+
+### Преобразования координат
+
+```csharp
+var rotationMatrix = new float3x3(FromEulerDegrees(0, 90, 0));
+var localToWorld = float4x4.TRS(new float3(2, 0, 1), new quat(rotationMatrix), float3.one);
+float3 world = TransformPoint(localToWorld, float3.forward);
+float3 vector = TransformVector(localToWorld, float3.forward);
+if (TryInverse(localToWorld, out var worldToLocal))
+{
+    float3 local = TransformPoint(worldToLocal, world);
+}
+```
+
+Для 2D есть `float2x2.Rotate` и `float2x3.TRS` с углом в радианах. Для 3D подходят `float3x4.TRS` и `float4x4.TRS`. Сначала применяется масштаб, затем вращение и перенос. `TransformVector` пропускает перенос. Для деления на однородную координату используйте `TryProjectPoint`. При композиции `Mul(parent, child)` к точке первым применяется `child`. Между `float4x4` и Unity `Matrix4x4` предусмотрены явные приведения типов.
+
+### Размер, заданный во время выполнения
+
+`MatrixView<T>` — это `ref struct` поверх предоставленного `Span<T>`. Копии представления работают с тем же буфером. Допустимы любые положительные размеры, помещающиеся в буфер. Данные идут по строкам. Для больших матриц используйте заранее выделенный массив вместо `stackalloc`.
+
+```csharp
+var left = new MatrixView<float>(stackalloc float[35], 5, 7);
+var right = new MatrixView<float>(stackalloc float[42], 7, 6);
+var output = new MatrixView<float>(stackalloc float[30], 5, 6);
+left.Values.Fill(2f);
+right.Values.Fill(3f);
+Mul(left, right, output);                    // каждая ячейка равна 42
+```
+
+`Transpose(input, output)` работает для любого `unmanaged` типа. `Mul(left, right, output)` поддерживает четыре числовых типа фиксированных матриц. В обоих случаях выход должен иметь подходящий размер и не пересекаться с входами. Ошибки проверяются до записи.
+
+[Генератор](CodeGen~/README.md) нужен только для разработки библиотеки. Исходники матриц включены в репозиторий.
+
 ## Диапазоны и отрезки
 
 | Тип | Что хранят поля | Применение |
