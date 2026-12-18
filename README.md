@@ -159,21 +159,6 @@ bool projected = TryProjectPoint(Mul(projection, view), target, out var ndc);
 
 У `LookAt` и проекции должен совпадать `Handedness`. По умолчанию `Left` направляет камеру вдоль +Z, `Right` — вдоль −Z. Параметр `DepthRange` независимо задаёт глубину после деления на W — `ZeroToOne` для [0, 1] по умолчанию или `NegativeOneToOne` для [−1, 1]. Успех `TryProjectPoint` означает конечные координаты после деления. Видимость точки нужно проверять отдельно.
 
-### Размер, заданный во время выполнения
-
-`MatrixView<T>` — это `ref struct` поверх предоставленного `Span<T>`. Копии представления работают с тем же буфером. Допустимы любые положительные размеры, помещающиеся в буфер. Данные идут по строкам. Для больших матриц используйте заранее выделенный массив вместо `stackalloc`.
-
-```csharp
-var left = new MatrixView<float>(stackalloc float[35], 5, 7);
-var right = new MatrixView<float>(stackalloc float[42], 7, 6);
-var output = new MatrixView<float>(stackalloc float[30], 5, 6);
-left.Values.Fill(2f);
-right.Values.Fill(3f);
-Mul(left, right, output);                    // каждая ячейка равна 42
-```
-
-`Transpose(input, output)` работает для любого `unmanaged` типа. `Mul(left, right, output)` поддерживает четыре числовых типа фиксированных матриц. В обоих случаях выход должен иметь подходящий размер и не пересекаться с входами. Ошибки проверяются до записи.
-
 [Генератор](CodeGen~/README.md) нужен только для разработки библиотеки. Исходники матриц включены в репозиторий.
 
 ## Диапазоны и отрезки
