@@ -10,7 +10,8 @@ internal static class Program
                 + RotationTests.Run() + ColorTests.Run() + EaseTests.Run() + SwizzleTests.Run()
                 + MatrixTests.Run() + MatrixInverseTests.Run() + MatrixTransformTests.Run()
                 + MatrixAffineTests.Run() + MatrixProjectionTests.Run() + MatrixFactoryTests.Run()
-                + MatrixBasisTests.Run() + MatrixSolveTests.Run();
+                + MatrixBasisTests.Run() + MatrixSolveTests.Run() + MatrixOrientationTests.Run()
+                + MatrixAffineOperationsTests.Run() + MatrixSvdTests.Run();
             Console.WriteLine($"DataMath passed {checks} checks.");
             return 0;
         }

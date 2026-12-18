@@ -252,6 +252,8 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
         else
         {
             Line($"public static {type} OuterProduct({col} a, {row} b) => new {type}({Cols(j => $"a * b.{Components[j]}")});");
+            Line($"public static {type} ScaleRows({type} a, {col} scale) => new {type}({Cols(j => $"a.c{j} * scale")});");
+            Line($"public static {type} ScaleColumns({type} a, {row} scale) => new {type}({Cols(j => $"a.c{j} * scale.{Components[j]}")});");
             Line($"public static {row} Mul({col} v, {type} a) => new {row}({Cols(j => $"Dot(v, a.c{j})")});");
             foreach (int width in Dimensions)
             {
@@ -287,5 +289,38 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
             Line("    return ok;");
             Line("}");
         }
+        WriteSvdOverloads(tolerance);
+    }
+
+    private void WriteSvdOverloads(string tolerance)
+    {
+        int k = Math.Min(rows, columns);
+        string left = $"{scalar}{rows}x{k}", right = $"{scalar}{columns}x{k}";
+        string inverse = $"{scalar}{columns}x{rows}";
+        string input = scalar == "float" ? $"(double{rows}x{columns})a" : "a";
+        string values = k == 4 ? "values" : $"values.{Components[..k]}";
+        string parameters = $"{type} a, out {left} u, out {diagonal} s, out {right} v";
+        Line("/// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>");
+        Line($"public static void Svd({parameters})");
+        Line("{");
+        Line("    if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();");
+        Line("}");
+        Line($"public static bool TrySvd({parameters})");
+        Line("{");
+        Line($"    bool ok = TrySvdCore({input}, out double{rows}x{k} l, out var values, out double{columns}x{k} r, {scalar}.MaxValue);");
+        Line($"    u = ({left})l;");
+        Line($"    s = ({diagonal}){values};");
+        Line($"    v = ({right})r;");
+        Line("    return ok;");
+        Line("}");
+        Line("/// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>");
+        Line($"public static {inverse} PseudoInverse({type} a, {scalar} relativeTolerance = {tolerance}) =>");
+        Line("    TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();");
+        Line($"public static bool TryPseudoInverse({type} a, out {inverse} result, {scalar} relativeTolerance = {tolerance})");
+        Line("{");
+        Line($"    bool ok = TryPseudoInverseCore({input}, out double{columns}x{rows} pinv, relativeTolerance, {scalar}.MaxValue);");
+        Line($"    result = ({inverse})pinv;");
+        Line("    return ok;");
+        Line("}");
     }
 }

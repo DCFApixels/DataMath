@@ -4,6 +4,23 @@ namespace DCFApixels.DataMath
 {
     public static partial class DM
     {
+        // Evaluate integer minors modulo 2^32. Even if intermediate products overflow,
+        // the signed result is exact whenever the determinant fits in an int.
+        public static int Determinant(int2x2 m) => unchecked(m.m00 * m.m11 - m.m01 * m.m10);
+
+        public static int Determinant(int3x3 m) => unchecked(
+            m.m00 * (m.m11 * m.m22 - m.m12 * m.m21) -
+            m.m01 * (m.m10 * m.m22 - m.m12 * m.m20) +
+            m.m02 * (m.m10 * m.m21 - m.m11 * m.m20));
+
+        public static int Determinant(int4x4 m) => unchecked(
+            (m.m00 * m.m11 - m.m01 * m.m10) * (m.m22 * m.m33 - m.m23 * m.m32) -
+            (m.m00 * m.m12 - m.m02 * m.m10) * (m.m21 * m.m33 - m.m23 * m.m31) +
+            (m.m00 * m.m13 - m.m03 * m.m10) * (m.m21 * m.m32 - m.m22 * m.m31) +
+            (m.m01 * m.m12 - m.m02 * m.m11) * (m.m20 * m.m33 - m.m23 * m.m30) -
+            (m.m01 * m.m13 - m.m03 * m.m11) * (m.m20 * m.m32 - m.m22 * m.m30) +
+            (m.m02 * m.m13 - m.m03 * m.m12) * (m.m20 * m.m31 - m.m21 * m.m30));
+
         // Widen before taking products. The determinant may overflow or round to zero
         // even when every element of the inverse is representable.
         public static float Determinant(float2x2 m) => (float)Determinant((double2x2)m);

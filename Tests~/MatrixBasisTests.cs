@@ -34,6 +34,16 @@ public static class MatrixBasisTests
         var left = new double4(4, 1, 2, 5);
         var right = new double3(-1, 2, -3);
         Check(DM.Mul(DM.OuterProduct(left, right), right).Equals(left * DM.Dot(right, right)), "outer orientation");
+        var rows = new int3(-2, 0, 3);
+        var cols = new int2(5, -1);
+        Check(DM.ScaleRows(a, rows).Equals(DM.Mul(DM.Diagonal(rows), a)), "integer row scaling");
+        Check(DM.ScaleColumns(a, cols).Equals(DM.Mul(a, DM.Diagonal(cols))), "integer column scaling");
+        var wide = DM.Transpose((float3x2)a);
+        Check(DM.ScaleRows(wide, (float2)cols).Equals(DM.Transpose((float3x2)DM.ScaleColumns(a, cols))),
+            "wide float row scaling");
+        Check(DM.ScaleColumns((double4x4)m, right.xyzz).c3.Equals((double4)m.c3 * right.z), "double scaling");
+        Check(DM.ScaleRows(uint2x2.identity, new uint2(4, 7)).Equals(DM.Diagonal(new uint2(4, 7))),
+            "unsigned scaling");
 
         var approx = float3x3.identity;
         approx.m12 = 1e-6f;

@@ -13,11 +13,7 @@ namespace DCFApixels.DataMath
         /// <summary>World-to-view matrix. The eye maps to zero and the target lies on the viewing axis.</summary>
         public static double4x4 LookAt(double3 eye, double3 target, double3 up, Handedness handedness = Handedness.Left)
         {
-            if (!DM.All(DM.IsFinite(eye))) throw new ArgumentOutOfRangeException(nameof(eye));
-            if (!DM.All(DM.IsFinite(target))) throw new ArgumentOutOfRangeException(nameof(target));
-            var direction = target - eye;
-            if (!DM.All(DM.IsFinite(direction))) direction = target * 0.5 - eye * 0.5;
-            var basis = ViewBasis(direction, up, handedness, nameof(target));
+            var basis = CameraBasis(eye, target, up, handedness);
             double3 x = basis.c0, y = basis.c1, z = basis.c2;
             var offset = new double3(-DM.Dot(x, eye), -DM.Dot(y, eye), -DM.Dot(z, eye));
             if (!DM.All(DM.IsFinite(offset))) throw new ArgumentOutOfRangeException(nameof(eye));
@@ -28,23 +24,25 @@ namespace DCFApixels.DataMath
                 0, 0, 0, 1);
         }
 
-        internal static double3x3 ViewBasis(double3 direction, double3 up, Handedness handedness, string directionParam)
+        /// <summary>Camera-to-world pose. Inverse of LookAt, with the eye as translation.</summary>
+        public static double4x4 LookAtTransform(double3 eye, double3 target, double3 up, Handedness handedness = Handedness.Left)
+            => new double4x4(CameraBasis(eye, target, up, handedness), eye);
+
+        private static double3x3 CameraBasis(double3 eye, double3 target, double3 up, Handedness handedness)
         {
-            var z = ViewSign(handedness) * CameraUnit(direction, directionParam);
-            var x = DM.Cross(CameraUnit(up, nameof(up)), z);
-            if (DM.LengthSq(x) <= 1e-24)
-                throw new ArgumentException("The up vector must not be parallel to the viewing axis.", nameof(up));
-            x = DM.Normalize(x);
-            return new double3x3(x, DM.Cross(z, x), z);
+            if (!DM.All(DM.IsFinite(eye))) throw new ArgumentOutOfRangeException(nameof(eye));
+            if (!DM.All(DM.IsFinite(target))) throw new ArgumentOutOfRangeException(nameof(target));
+            var direction = target - eye;
+            if (!DM.All(DM.IsFinite(direction))) direction = target * 0.5 - eye * 0.5;
+            return ViewBasis(direction, up, handedness, nameof(target));
         }
 
-        private static double3 CameraUnit(double3 v, string name)
+        internal static double3x3 ViewBasis(double3 direction, double3 up, Handedness handedness, string directionParam)
         {
-            // Normalize after rescaling so very large or small vectors remain usable.
-            double max = DM.CMax(DM.Abs(v));
-            if (!DM.All(DM.IsFinite(v)) || max == 0)
-                throw new ArgumentException("Expected a finite, nonzero camera direction.", name);
-            return DM.Normalize(v / max);
+            if (double3x3.TryLookRotation(ViewSign(handedness) * direction, up, out var basis)) return basis;
+            if (!DM.All(DM.IsFinite(direction)) || direction.Equals(double3.zero))
+                throw new ArgumentException("Expected a finite, nonzero camera direction.", directionParam);
+            throw new ArgumentException("Expected a finite, nonzero up vector not parallel to the viewing axis.", nameof(up));
         }
 
         private static double ViewSign(Handedness handedness) => handedness switch
@@ -154,6 +152,10 @@ namespace DCFApixels.DataMath
             if (!DM.All(DM.IsFinite(view.c3))) throw new ArgumentOutOfRangeException(nameof(eye));
             return view;
         }
+
+        /// <summary>Camera-to-world pose. Inverse of LookAt, with the eye as translation.</summary>
+        public static float4x4 LookAtTransform(float3 eye, float3 target, float3 up, Handedness handedness = Handedness.Left)
+            => (float4x4)double4x4.LookAtTransform(eye, target, up, handedness);
 
         /// <summary>Vertical field of view in radians. Aspect is width divided by height.</summary>
         public static float4x4 Perspective(float verticalFov, float aspect, float near, float far,

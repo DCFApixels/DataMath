@@ -1314,6 +1314,8 @@ namespace DCFApixels.DataMath
         public static int2x2 Select(int2x2 a, int2x2 b, bool2x2 mask) =>
             new int2x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static int2x2 OuterProduct(int2 a, int2 b) => new int2x2(a * b.x, a * b.y);
+        public static int2x2 ScaleRows(int2x2 a, int2 scale) => new int2x2(a.c0 * scale, a.c1 * scale);
+        public static int2x2 ScaleColumns(int2x2 a, int2 scale) => new int2x2(a.c0 * scale.x, a.c1 * scale.y);
         public static int2 Mul(int2 v, int2x2 a) => new int2(Dot(v, a.c0), Dot(v, a.c1));
         public static int2x2 Mul(int2x2 a, int2x2 b) =>
             new int2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1327,6 +1329,8 @@ namespace DCFApixels.DataMath
         public static int2x3 Select(int2x3 a, int2x3 b, bool2x3 mask) =>
             new int2x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static int2x3 OuterProduct(int2 a, int3 b) => new int2x3(a * b.x, a * b.y, a * b.z);
+        public static int2x3 ScaleRows(int2x3 a, int2 scale) => new int2x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static int2x3 ScaleColumns(int2x3 a, int3 scale) => new int2x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static int3 Mul(int2 v, int2x3 a) => new int3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static int2x2 Mul(int2x3 a, int3x2 b) =>
             new int2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1340,6 +1344,8 @@ namespace DCFApixels.DataMath
         public static int2x4 Select(int2x4 a, int2x4 b, bool2x4 mask) =>
             new int2x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static int2x4 OuterProduct(int2 a, int4 b) => new int2x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static int2x4 ScaleRows(int2x4 a, int2 scale) => new int2x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static int2x4 ScaleColumns(int2x4 a, int4 scale) => new int2x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static int4 Mul(int2 v, int2x4 a) => new int4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static int2x2 Mul(int2x4 a, int4x2 b) =>
             new int2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1353,6 +1359,8 @@ namespace DCFApixels.DataMath
         public static int3x2 Select(int3x2 a, int3x2 b, bool3x2 mask) =>
             new int3x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static int3x2 OuterProduct(int3 a, int2 b) => new int3x2(a * b.x, a * b.y);
+        public static int3x2 ScaleRows(int3x2 a, int3 scale) => new int3x2(a.c0 * scale, a.c1 * scale);
+        public static int3x2 ScaleColumns(int3x2 a, int2 scale) => new int3x2(a.c0 * scale.x, a.c1 * scale.y);
         public static int2 Mul(int3 v, int3x2 a) => new int2(Dot(v, a.c0), Dot(v, a.c1));
         public static int3x2 Mul(int3x2 a, int2x2 b) =>
             new int3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1369,6 +1377,8 @@ namespace DCFApixels.DataMath
         public static int3x3 Select(int3x3 a, int3x3 b, bool3x3 mask) =>
             new int3x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static int3x3 OuterProduct(int3 a, int3 b) => new int3x3(a * b.x, a * b.y, a * b.z);
+        public static int3x3 ScaleRows(int3x3 a, int3 scale) => new int3x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static int3x3 ScaleColumns(int3x3 a, int3 scale) => new int3x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static int3 Mul(int3 v, int3x3 a) => new int3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static int3x2 Mul(int3x3 a, int3x2 b) =>
             new int3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1382,6 +1392,8 @@ namespace DCFApixels.DataMath
         public static int3x4 Select(int3x4 a, int3x4 b, bool3x4 mask) =>
             new int3x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static int3x4 OuterProduct(int3 a, int4 b) => new int3x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static int3x4 ScaleRows(int3x4 a, int3 scale) => new int3x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static int3x4 ScaleColumns(int3x4 a, int4 scale) => new int3x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static int4 Mul(int3 v, int3x4 a) => new int4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static int3x2 Mul(int3x4 a, int4x2 b) =>
             new int3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1395,6 +1407,8 @@ namespace DCFApixels.DataMath
         public static int4x2 Select(int4x2 a, int4x2 b, bool4x2 mask) =>
             new int4x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static int4x2 OuterProduct(int4 a, int2 b) => new int4x2(a * b.x, a * b.y);
+        public static int4x2 ScaleRows(int4x2 a, int4 scale) => new int4x2(a.c0 * scale, a.c1 * scale);
+        public static int4x2 ScaleColumns(int4x2 a, int2 scale) => new int4x2(a.c0 * scale.x, a.c1 * scale.y);
         public static int2 Mul(int4 v, int4x2 a) => new int2(Dot(v, a.c0), Dot(v, a.c1));
         public static int4x2 Mul(int4x2 a, int2x2 b) =>
             new int4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1408,6 +1422,8 @@ namespace DCFApixels.DataMath
         public static int4x3 Select(int4x3 a, int4x3 b, bool4x3 mask) =>
             new int4x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static int4x3 OuterProduct(int4 a, int3 b) => new int4x3(a * b.x, a * b.y, a * b.z);
+        public static int4x3 ScaleRows(int4x3 a, int4 scale) => new int4x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static int4x3 ScaleColumns(int4x3 a, int3 scale) => new int4x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static int3 Mul(int4 v, int4x3 a) => new int3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static int4x2 Mul(int4x3 a, int3x2 b) =>
             new int4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1424,6 +1440,8 @@ namespace DCFApixels.DataMath
         public static int4x4 Select(int4x4 a, int4x4 b, bool4x4 mask) =>
             new int4x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static int4x4 OuterProduct(int4 a, int4 b) => new int4x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static int4x4 ScaleRows(int4x4 a, int4 scale) => new int4x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static int4x4 ScaleColumns(int4x4 a, int4 scale) => new int4x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static int4 Mul(int4 v, int4x4 a) => new int4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static int4x2 Mul(int4x4 a, int4x2 b) =>
             new int4x2(Mul(a, b.c0), Mul(a, b.c1));

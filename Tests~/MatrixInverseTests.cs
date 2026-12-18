@@ -23,6 +23,14 @@ public static class MatrixInverseTests
         var b = new double3x3(0, 2, 1, 3, 5, 6, 4, -1, 2);
         var c = new double4x4(0, -2, 3, 4, 1, 1, 1, -1, 2, 3, 5, 7, 5, 7, 2, 2);
         Check(DM.Determinant(a) == -6 && DM.Determinant(b) == 13 && DM.Determinant(c) == 99, "determinants");
+        int exact = DM.Determinant(new int2x2(16777217, 16777216, 1, 1));
+        Check(exact == 1, "integer determinant beyond float precision");
+        Check(DM.Determinant((int2x2)a) == -6 && DM.Determinant((int3x3)b) == 13 &&
+            DM.Determinant((int4x4)c) == 99, "signed integer determinants");
+        const int n = int.MaxValue;
+        Check(DM.Determinant(new int3x3(n, n - 1, 0, n - 1, n - 2, 0, 0, 0, 1)) == -1,
+            "integer cancellation after intermediate overflow");
+        Check(DM.Determinant(DM.Diagonal(new int4(n, 2, 1, 1))) == -2, "integer wrap");
         Check(DM.Determinant((float2x2)a) == -6 && DM.Determinant((float3x3)b) == 13 &&
               DM.Determinant((float4x4)c) == 99, "float determinants");
         Identity(DM.Mul(a, DM.Inverse(a)), 1e-13, "double2x2");

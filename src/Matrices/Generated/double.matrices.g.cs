@@ -1270,9 +1270,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double2x2)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double2x2 a, out double2x2 u, out double2 s, out double2x2 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double2x2 a, out double2x2 u, out double2 s, out double2x2 v)
+        {
+            bool ok = TrySvdCore(a, out double2x2 l, out var values, out double2x2 r, double.MaxValue);
+            u = (double2x2)l;
+            s = (double2)values.xy;
+            v = (double2x2)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double2x2 PseudoInverse(double2x2 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double2x2 a, out double2x2 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double2x2 pinv, relativeTolerance, double.MaxValue);
+            result = (double2x2)pinv;
+            return ok;
+        }
         public static double2x2 Select(double2x2 a, double2x2 b, bool2x2 mask) =>
             new double2x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static double2x2 OuterProduct(double2 a, double2 b) => new double2x2(a * b.x, a * b.y);
+        public static double2x2 ScaleRows(double2x2 a, double2 scale) => new double2x2(a.c0 * scale, a.c1 * scale);
+        public static double2x2 ScaleColumns(double2x2 a, double2 scale) => new double2x2(a.c0 * scale.x, a.c1 * scale.y);
         public static double2 Mul(double2 v, double2x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double2x2 Mul(double2x2 a, double2x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1286,9 +1310,33 @@ namespace DCFApixels.DataMath
         public static bool IsFinite(double2x3 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2));
         public static bool Approximately(double2x3 a, double2x3 b, double tolerance = 1e-12) =>
             IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance);
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double2x3 a, out double2x2 u, out double2 s, out double3x2 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double2x3 a, out double2x2 u, out double2 s, out double3x2 v)
+        {
+            bool ok = TrySvdCore(a, out double2x2 l, out var values, out double3x2 r, double.MaxValue);
+            u = (double2x2)l;
+            s = (double2)values.xy;
+            v = (double3x2)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double3x2 PseudoInverse(double2x3 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double2x3 a, out double3x2 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double3x2 pinv, relativeTolerance, double.MaxValue);
+            result = (double3x2)pinv;
+            return ok;
+        }
         public static double2x3 Select(double2x3 a, double2x3 b, bool2x3 mask) =>
             new double2x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static double2x3 OuterProduct(double2 a, double3 b) => new double2x3(a * b.x, a * b.y, a * b.z);
+        public static double2x3 ScaleRows(double2x3 a, double2 scale) => new double2x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static double2x3 ScaleColumns(double2x3 a, double3 scale) => new double2x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static double3 Mul(double2 v, double2x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double2x2 Mul(double2x3 a, double3x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1302,9 +1350,33 @@ namespace DCFApixels.DataMath
         public static bool IsFinite(double2x4 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2)) && All(IsFinite(a.c3));
         public static bool Approximately(double2x4 a, double2x4 b, double tolerance = 1e-12) =>
             IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance) && All(Abs(a.c3 - b.c3) <= tolerance);
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double2x4 a, out double2x2 u, out double2 s, out double4x2 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double2x4 a, out double2x2 u, out double2 s, out double4x2 v)
+        {
+            bool ok = TrySvdCore(a, out double2x2 l, out var values, out double4x2 r, double.MaxValue);
+            u = (double2x2)l;
+            s = (double2)values.xy;
+            v = (double4x2)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double4x2 PseudoInverse(double2x4 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double2x4 a, out double4x2 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double4x2 pinv, relativeTolerance, double.MaxValue);
+            result = (double4x2)pinv;
+            return ok;
+        }
         public static double2x4 Select(double2x4 a, double2x4 b, bool2x4 mask) =>
             new double2x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static double2x4 OuterProduct(double2 a, double4 b) => new double2x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static double2x4 ScaleRows(double2x4 a, double2 scale) => new double2x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static double2x4 ScaleColumns(double2x4 a, double4 scale) => new double2x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static double4 Mul(double2 v, double2x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double2x2 Mul(double2x4 a, double4x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1327,9 +1399,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double3x2)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double3x2 a, out double3x2 u, out double2 s, out double2x2 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double3x2 a, out double3x2 u, out double2 s, out double2x2 v)
+        {
+            bool ok = TrySvdCore(a, out double3x2 l, out var values, out double2x2 r, double.MaxValue);
+            u = (double3x2)l;
+            s = (double2)values.xy;
+            v = (double2x2)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double2x3 PseudoInverse(double3x2 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double3x2 a, out double2x3 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double2x3 pinv, relativeTolerance, double.MaxValue);
+            result = (double2x3)pinv;
+            return ok;
+        }
         public static double3x2 Select(double3x2 a, double3x2 b, bool3x2 mask) =>
             new double3x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static double3x2 OuterProduct(double3 a, double2 b) => new double3x2(a * b.x, a * b.y);
+        public static double3x2 ScaleRows(double3x2 a, double3 scale) => new double3x2(a.c0 * scale, a.c1 * scale);
+        public static double3x2 ScaleColumns(double3x2 a, double2 scale) => new double3x2(a.c0 * scale.x, a.c1 * scale.y);
         public static double2 Mul(double3 v, double3x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double3x2 Mul(double3x2 a, double2x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1356,9 +1452,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double3x3)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double3x3 a, out double3x3 u, out double3 s, out double3x3 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double3x3 a, out double3x3 u, out double3 s, out double3x3 v)
+        {
+            bool ok = TrySvdCore(a, out double3x3 l, out var values, out double3x3 r, double.MaxValue);
+            u = (double3x3)l;
+            s = (double3)values.xyz;
+            v = (double3x3)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double3x3 PseudoInverse(double3x3 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double3x3 a, out double3x3 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double3x3 pinv, relativeTolerance, double.MaxValue);
+            result = (double3x3)pinv;
+            return ok;
+        }
         public static double3x3 Select(double3x3 a, double3x3 b, bool3x3 mask) =>
             new double3x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static double3x3 OuterProduct(double3 a, double3 b) => new double3x3(a * b.x, a * b.y, a * b.z);
+        public static double3x3 ScaleRows(double3x3 a, double3 scale) => new double3x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static double3x3 ScaleColumns(double3x3 a, double3 scale) => new double3x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static double3 Mul(double3 v, double3x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double3x2 Mul(double3x3 a, double3x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1372,9 +1492,33 @@ namespace DCFApixels.DataMath
         public static bool IsFinite(double3x4 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2)) && All(IsFinite(a.c3));
         public static bool Approximately(double3x4 a, double3x4 b, double tolerance = 1e-12) =>
             IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance) && All(Abs(a.c3 - b.c3) <= tolerance);
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double3x4 a, out double3x3 u, out double3 s, out double4x3 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double3x4 a, out double3x3 u, out double3 s, out double4x3 v)
+        {
+            bool ok = TrySvdCore(a, out double3x3 l, out var values, out double4x3 r, double.MaxValue);
+            u = (double3x3)l;
+            s = (double3)values.xyz;
+            v = (double4x3)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double4x3 PseudoInverse(double3x4 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double3x4 a, out double4x3 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double4x3 pinv, relativeTolerance, double.MaxValue);
+            result = (double4x3)pinv;
+            return ok;
+        }
         public static double3x4 Select(double3x4 a, double3x4 b, bool3x4 mask) =>
             new double3x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static double3x4 OuterProduct(double3 a, double4 b) => new double3x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static double3x4 ScaleRows(double3x4 a, double3 scale) => new double3x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static double3x4 ScaleColumns(double3x4 a, double4 scale) => new double3x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static double4 Mul(double3 v, double3x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double3x2 Mul(double3x4 a, double4x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1397,9 +1541,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double4x2)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double4x2 a, out double4x2 u, out double2 s, out double2x2 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double4x2 a, out double4x2 u, out double2 s, out double2x2 v)
+        {
+            bool ok = TrySvdCore(a, out double4x2 l, out var values, out double2x2 r, double.MaxValue);
+            u = (double4x2)l;
+            s = (double2)values.xy;
+            v = (double2x2)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double2x4 PseudoInverse(double4x2 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double4x2 a, out double2x4 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double2x4 pinv, relativeTolerance, double.MaxValue);
+            result = (double2x4)pinv;
+            return ok;
+        }
         public static double4x2 Select(double4x2 a, double4x2 b, bool4x2 mask) =>
             new double4x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static double4x2 OuterProduct(double4 a, double2 b) => new double4x2(a * b.x, a * b.y);
+        public static double4x2 ScaleRows(double4x2 a, double4 scale) => new double4x2(a.c0 * scale, a.c1 * scale);
+        public static double4x2 ScaleColumns(double4x2 a, double2 scale) => new double4x2(a.c0 * scale.x, a.c1 * scale.y);
         public static double2 Mul(double4 v, double4x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double4x2 Mul(double4x2 a, double2x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1422,9 +1590,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double4x3)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double4x3 a, out double4x3 u, out double3 s, out double3x3 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double4x3 a, out double4x3 u, out double3 s, out double3x3 v)
+        {
+            bool ok = TrySvdCore(a, out double4x3 l, out var values, out double3x3 r, double.MaxValue);
+            u = (double4x3)l;
+            s = (double3)values.xyz;
+            v = (double3x3)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double3x4 PseudoInverse(double4x3 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double4x3 a, out double3x4 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double3x4 pinv, relativeTolerance, double.MaxValue);
+            result = (double3x4)pinv;
+            return ok;
+        }
         public static double4x3 Select(double4x3 a, double4x3 b, bool4x3 mask) =>
             new double4x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static double4x3 OuterProduct(double4 a, double3 b) => new double4x3(a * b.x, a * b.y, a * b.z);
+        public static double4x3 ScaleRows(double4x3 a, double4 scale) => new double4x3(a.c0 * scale, a.c1 * scale, a.c2 * scale);
+        public static double4x3 ScaleColumns(double4x3 a, double3 scale) => new double4x3(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z);
         public static double3 Mul(double4 v, double4x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double4x2 Mul(double4x3 a, double3x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1451,9 +1643,33 @@ namespace DCFApixels.DataMath
             q = ok ? (double4x4)basis : default;
             return ok;
         }
+        /// <summary>Compact SVD: a = u * diag(s) * transpose(v), with descending singular values.</summary>
+        public static void Svd(double4x4 a, out double4x4 u, out double4 s, out double4x4 v)
+        {
+            if (!TrySvd(a, out u, out s, out v)) throw InvalidSvd();
+        }
+        public static bool TrySvd(double4x4 a, out double4x4 u, out double4 s, out double4x4 v)
+        {
+            bool ok = TrySvdCore(a, out double4x4 l, out var values, out double4x4 r, double.MaxValue);
+            u = (double4x4)l;
+            s = (double4)values;
+            v = (double4x4)r;
+            return ok;
+        }
+        /// <summary>Moore-Penrose inverse. Discards singular values at or below the relative cutoff.</summary>
+        public static double4x4 PseudoInverse(double4x4 a, double relativeTolerance = 1e-12) =>
+            TryPseudoInverse(a, out var result, relativeTolerance) ? result : throw InvalidSvd();
+        public static bool TryPseudoInverse(double4x4 a, out double4x4 result, double relativeTolerance = 1e-12)
+        {
+            bool ok = TryPseudoInverseCore(a, out double4x4 pinv, relativeTolerance, double.MaxValue);
+            result = (double4x4)pinv;
+            return ok;
+        }
         public static double4x4 Select(double4x4 a, double4x4 b, bool4x4 mask) =>
             new double4x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static double4x4 OuterProduct(double4 a, double4 b) => new double4x4(a * b.x, a * b.y, a * b.z, a * b.w);
+        public static double4x4 ScaleRows(double4x4 a, double4 scale) => new double4x4(a.c0 * scale, a.c1 * scale, a.c2 * scale, a.c3 * scale);
+        public static double4x4 ScaleColumns(double4x4 a, double4 scale) => new double4x4(a.c0 * scale.x, a.c1 * scale.y, a.c2 * scale.z, a.c3 * scale.w);
         public static double4 Mul(double4 v, double4x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double4x2 Mul(double4x4 a, double4x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));
