@@ -126,8 +126,6 @@ namespace DCFApixels.DataMath
             return ScaleMatrixValue(det, power);
         }
 
-        // Gauss-Jordan elimination with partial pivoting. The pivot tolerance is
-        // relative to the balanced matrix, independent of the input's units.
         private static bool InvertSquare(Span<double> a, int n, double limit)
         {
             Span<int> powers = stackalloc int[8];
@@ -135,37 +133,7 @@ namespace DCFApixels.DataMath
             Span<double> b = stackalloc double[16];
             b.Clear();
             for (int i = 0; i < n; i++) b[i * n + i] = 1.0;
-
-            for (int column = 0; column < n; column++)
-            {
-                int row = column * n;
-                int pivot = row;
-                for (int r = row + n; r < a.Length; r += n)
-                    if (Abs(a[r + column]) > Abs(a[pivot + column])) pivot = r;
-
-                double divisor = a[pivot + column];
-                const double pivotTolerance = 8 * 2.2204460492503131e-16;
-                if (Abs(divisor) <= pivotTolerance) return false;
-                if (pivot != row)
-                {
-                    for (int j = 0; j < n; j++)
-                    {
-                        (a[row + j], a[pivot + j]) = (a[pivot + j], a[row + j]);
-                        (b[row + j], b[pivot + j]) = (b[pivot + j], b[row + j]);
-                    }
-                }
-                for (int j = column + 1; j < n; j++) a[row + j] /= divisor;
-                for (int j = 0; j < n; j++) b[row + j] /= divisor;
-
-                // Columns up to the current pivot are never read again.
-                for (int r = 0; r < a.Length; r += n)
-                {
-                    double factor = a[r + column];
-                    if (r == row || factor == 0) continue;
-                    for (int j = column + 1; j < n; j++) a[r + j] -= factor * a[row + j];
-                    for (int j = 0; j < n; j++) b[r + j] -= factor * b[row + j];
-                }
-            }
+            if (!EliminateSquare(a, n, b, n)) return false;
 
             // If A = R * balanced * C then A^-1 = C^-1 * b * R^-1.
             for (int i = 0; i < n; i++)
@@ -174,6 +142,44 @@ namespace DCFApixels.DataMath
                 double value = ScaleMatrixValue(b[i * n + j], -powers[n + i] - powers[j]);
                 if (!(Abs(value) <= limit)) return false;
                 a[i * n + j] = value;
+            }
+            return true;
+        }
+
+        // Gauss-Jordan with partial pivoting for either one RHS or the identity.
+        // The pivot tolerance is relative to the balanced matrix.
+        private static bool EliminateSquare(Span<double> a, int n, Span<double> b, int width)
+        {
+            for (int column = 0; column < n; column++)
+            {
+                int row = column * n;
+                int rhs = column * width;
+                int pivot = column;
+                for (int i = column + 1; i < n; i++)
+                    if (Abs(a[i * n + column]) > Abs(a[pivot * n + column])) pivot = i;
+
+                double divisor = a[pivot * n + column];
+                const double pivotTolerance = 8 * 2.2204460492503131e-16;
+                if (Abs(divisor) <= pivotTolerance) return false;
+                if (pivot != column)
+                {
+                    for (int j = column; j < n; j++)
+                        (a[row + j], a[pivot * n + j]) = (a[pivot * n + j], a[row + j]);
+                    for (int j = 0; j < width; j++)
+                        (b[rhs + j], b[pivot * width + j]) = (b[pivot * width + j], b[rhs + j]);
+                }
+                for (int j = column + 1; j < n; j++) a[row + j] /= divisor;
+                for (int j = 0; j < width; j++) b[rhs + j] /= divisor;
+
+                // Columns up to the current pivot are never read again.
+                for (int i = 0; i < n; i++)
+                {
+                    int r = i * n;
+                    double factor = a[r + column];
+                    if (r == row || factor == 0) continue;
+                    for (int j = column + 1; j < n; j++) a[r + j] -= factor * a[row + j];
+                    for (int j = 0; j < width; j++) b[i * width + j] -= factor * b[rhs + j];
+                }
             }
             return true;
         }

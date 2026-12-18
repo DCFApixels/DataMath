@@ -13,6 +13,7 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
     private readonly string mask = $"bool{rows}x{columns}";
     private readonly string col = $"{scalar}{rows}";
     private readonly string row = $"{scalar}{columns}";
+    private readonly string diagonal = $"{scalar}{Math.Min(rows, columns)}";
 
     public static string Render(string scalar)
     {
@@ -129,6 +130,31 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
     private void WriteAccessors()
     {
         for (int i = 0; i < rows; i++)
+            Line($"public {row} r{i} {{ get => GetRow({i}); set => SetRow({i}, value); }}");
+        int size = Math.Min(rows, columns);
+        Line($"public {diagonal} diagonal");
+        Line("{");
+        Line($"    get => new {diagonal}({List(size, i => Field(i, i))});");
+        Line($"    set {{ {List(size, i => $"{Field(i, i)} = value.{Components[i]};", " ")} }}");
+        Line("}");
+
+        // Affine and homogeneous transforms use the last column, excluding homogeneous w.
+        if (scalar != "bool" && columns >= 3 && (rows == columns - 1 || rows == columns))
+        {
+            string field = $"c{columns - 1}" + (rows == columns ? "." + Components[..(rows - 1)] : "");
+            Line($"public {scalar}{columns - 1} translation {{ get => {field}; set => {field} = value; }}");
+        }
+        if (size >= 3 && (rows == 4 || columns == 4))
+        {
+            string part = rows == 4 ? ".xyz" : "";
+            Line($"public {scalar}3x3 upper3x3");
+            Line("{");
+            Line($"    get => new {scalar}3x3({List(3, j => $"c{j}{part}")});");
+            Line($"    set {{ {List(3, j => $"c{j}{part} = value.c{j};", " ")} }}");
+            Line("}");
+        }
+        Line();
+        for (int i = 0; i < rows; i++)
         for (int j = 0; j < columns; j++)
             Line($"public {scalar} m{i}{j} {{ get => {Field(i,j)}; set => {Field(i,j)} = value; }}");
         Line();
@@ -205,6 +231,17 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
     {
         string transposed = $"{scalar}{columns}x{rows}";
         Line($"public static {transposed} Transpose({type} a) => {transposed}.FromRows({Cols(j => $"a.c{j}")});");
+        Line($"public static {diagonal} Diagonal({type} a) => a.diagonal;");
+        if (rows == columns)
+        {
+            Line($"public static {type} Diagonal({col} v) => new {type} {{ diagonal = v }};");
+            if (scalar != "bool")
+                Line($"public static {scalar} Trace({type} a) => CSum(a.diagonal);");
+            if (scalar is not ("float" or "double"))
+                Line($"public static bool IsIdentity({type} a) => a.Equals({type}.identity);");
+        }
+        if (scalar is "float" or "double")
+            WriteRealOverloads();
         Line($"public static {type} Select({type} a, {type} b, {mask} mask) =>");
         Line($"    new {type}({Cols(j => $"Select(a.c{j}, b.c{j}, mask.c{j})")});");
         if (scalar == "bool")
@@ -214,6 +251,7 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
         }
         else
         {
+            Line($"public static {type} OuterProduct({col} a, {row} b) => new {type}({Cols(j => $"a * b.{Components[j]}")});");
             Line($"public static {row} Mul({col} v, {type} a) => new {row}({Cols(j => $"Dot(v, a.c{j})")});");
             foreach (int width in Dimensions)
             {
@@ -223,5 +261,31 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
             }
         }
         Line();
+    }
+
+    private void WriteRealOverloads()
+    {
+        string tolerance = scalar == "float" ? "1e-5f" : "1e-12";
+        Line($"public static bool IsFinite({type} a) => {Cols(j => $"All(IsFinite(a.c{j}))", " && ")};");
+        Line($"public static bool Approximately({type} a, {type} b, {scalar} tolerance = {tolerance}) =>");
+        Line($"    IsFinite(tolerance) && {Cols(j => $"All(Abs(a.c{j} - b.c{j}) <= tolerance)", " && ")};");
+        if (rows == columns)
+        {
+            Line($"public static bool IsIdentity({type} a, {scalar} tolerance = {tolerance}) => Approximately(a, {type}.identity, tolerance);");
+            Line($"public static bool IsOrthogonal({type} a, {scalar} tolerance = {tolerance}) => IsIdentity(Mul(Transpose(a), a), tolerance);");
+        }
+        if (rows >= columns)
+        {
+            string wide = $"double{rows}x{columns}";
+            Line($"public static {type} Orthonormalize({type} a) =>");
+            Line("    TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();");
+            Line($"public static bool TryOrthonormalize({type} a, out {type} q)");
+            Line("{");
+            Line($"    {wide} basis = a;");
+            Line($"    bool ok = OrthonormalizeColumns(ref basis, {tolerance});");
+            Line($"    q = ok ? ({type})basis : default;");
+            Line("    return ok;");
+            Line("}");
+        }
     }
 }

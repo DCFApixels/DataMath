@@ -51,6 +51,14 @@ namespace DCFApixels.DataMath
         public bool2x2(double2x2 v) : this(new bool2(v.c0), new bool2(v.c1)) { }
         public static explicit operator bool2x2(double2x2 v) => new bool2x2(v);
 
+        public bool2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool2 diagonal
+        {
+            get => new bool2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
         public bool m10 { get => c0.y; set => c0.y = value; }
@@ -159,6 +167,14 @@ namespace DCFApixels.DataMath
         public static explicit operator bool2x3(float2x3 v) => new bool2x3(v);
         public bool2x3(double2x3 v) : this(new bool2(v.c0), new bool2(v.c1), new bool2(v.c2)) { }
         public static explicit operator bool2x3(double2x3 v) => new bool2x3(v);
+
+        public bool3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool2 diagonal
+        {
+            get => new bool2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
 
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
@@ -275,6 +291,14 @@ namespace DCFApixels.DataMath
         public static explicit operator bool2x4(float2x4 v) => new bool2x4(v);
         public bool2x4(double2x4 v) : this(new bool2(v.c0), new bool2(v.c1), new bool2(v.c2), new bool2(v.c3)) { }
         public static explicit operator bool2x4(double2x4 v) => new bool2x4(v);
+
+        public bool4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool2 diagonal
+        {
+            get => new bool2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
 
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
@@ -394,6 +418,15 @@ namespace DCFApixels.DataMath
         public bool3x2(double3x2 v) : this(new bool3(v.c0), new bool3(v.c1)) { }
         public static explicit operator bool3x2(double3x2 v) => new bool3x2(v);
 
+        public bool2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool2 diagonal
+        {
+            get => new bool2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
         public bool m10 { get => c0.y; set => c0.y = value; }
@@ -506,6 +539,15 @@ namespace DCFApixels.DataMath
         public static explicit operator bool3x3(float3x3 v) => new bool3x3(v);
         public bool3x3(double3x3 v) : this(new bool3(v.c0), new bool3(v.c1), new bool3(v.c2)) { }
         public static explicit operator bool3x3(double3x3 v) => new bool3x3(v);
+
+        public bool3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool3 diagonal
+        {
+            get => new bool3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
 
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
@@ -626,6 +668,20 @@ namespace DCFApixels.DataMath
         public static explicit operator bool3x4(float3x4 v) => new bool3x4(v);
         public bool3x4(double3x4 v) : this(new bool3(v.c0), new bool3(v.c1), new bool3(v.c2), new bool3(v.c3)) { }
         public static explicit operator bool3x4(double3x4 v) => new bool3x4(v);
+
+        public bool4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool3 diagonal
+        {
+            get => new bool3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public bool3x3 upper3x3
+        {
+            get => new bool3x3(c0, c1, c2);
+            set { c0 = value.c0; c1 = value.c1; c2 = value.c2; }
+        }
 
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
@@ -750,6 +806,16 @@ namespace DCFApixels.DataMath
         public bool4x2(double4x2 v) : this(new bool4(v.c0), new bool4(v.c1)) { }
         public static explicit operator bool4x2(double4x2 v) => new bool4x2(v);
 
+        public bool2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool2 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public bool2 diagonal
+        {
+            get => new bool2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
         public bool m10 { get => c0.y; set => c0.y = value; }
@@ -864,6 +930,21 @@ namespace DCFApixels.DataMath
         public static explicit operator bool4x3(float4x3 v) => new bool4x3(v);
         public bool4x3(double4x3 v) : this(new bool4(v.c0), new bool4(v.c1), new bool4(v.c2)) { }
         public static explicit operator bool4x3(double4x3 v) => new bool4x3(v);
+
+        public bool3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool3 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public bool3 diagonal
+        {
+            get => new bool3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public bool3x3 upper3x3
+        {
+            get => new bool3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
 
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
@@ -990,6 +1071,21 @@ namespace DCFApixels.DataMath
         public bool4x4(double4x4 v) : this(new bool4(v.c0), new bool4(v.c1), new bool4(v.c2), new bool4(v.c3)) { }
         public static explicit operator bool4x4(double4x4 v) => new bool4x4(v);
 
+        public bool4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public bool4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public bool4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public bool4 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public bool4 diagonal
+        {
+            get => new bool4(c0.x, c1.y, c2.z, c3.w);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; c3.w = value.w; }
+        }
+        public bool3x3 upper3x3
+        {
+            get => new bool3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
+
         public bool m00 { get => c0.x; set => c0.x = value; }
         public bool m01 { get => c1.x; set => c1.x = value; }
         public bool m02 { get => c2.x; set => c2.x = value; }
@@ -1072,54 +1168,69 @@ namespace DCFApixels.DataMath
     public static partial class DM
     {
         public static bool2x2 Transpose(bool2x2 a) => bool2x2.FromRows(a.c0, a.c1);
+        public static bool2 Diagonal(bool2x2 a) => a.diagonal;
+        public static bool2x2 Diagonal(bool2 v) => new bool2x2 { diagonal = v };
+        public static bool IsIdentity(bool2x2 a) => a.Equals(bool2x2.identity);
         public static bool2x2 Select(bool2x2 a, bool2x2 b, bool2x2 mask) =>
             new bool2x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static bool All(bool2x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool2x2 a) => Any(a.c0) || Any(a.c1);
 
         public static bool3x2 Transpose(bool2x3 a) => bool3x2.FromRows(a.c0, a.c1, a.c2);
+        public static bool2 Diagonal(bool2x3 a) => a.diagonal;
         public static bool2x3 Select(bool2x3 a, bool2x3 b, bool2x3 mask) =>
             new bool2x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static bool All(bool2x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool2x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
         public static bool4x2 Transpose(bool2x4 a) => bool4x2.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static bool2 Diagonal(bool2x4 a) => a.diagonal;
         public static bool2x4 Select(bool2x4 a, bool2x4 b, bool2x4 mask) =>
             new bool2x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static bool All(bool2x4 a) => All(a.c0) && All(a.c1) && All(a.c2) && All(a.c3);
         public static bool Any(bool2x4 a) => Any(a.c0) || Any(a.c1) || Any(a.c2) || Any(a.c3);
 
         public static bool2x3 Transpose(bool3x2 a) => bool2x3.FromRows(a.c0, a.c1);
+        public static bool2 Diagonal(bool3x2 a) => a.diagonal;
         public static bool3x2 Select(bool3x2 a, bool3x2 b, bool3x2 mask) =>
             new bool3x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static bool All(bool3x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool3x2 a) => Any(a.c0) || Any(a.c1);
 
         public static bool3x3 Transpose(bool3x3 a) => bool3x3.FromRows(a.c0, a.c1, a.c2);
+        public static bool3 Diagonal(bool3x3 a) => a.diagonal;
+        public static bool3x3 Diagonal(bool3 v) => new bool3x3 { diagonal = v };
+        public static bool IsIdentity(bool3x3 a) => a.Equals(bool3x3.identity);
         public static bool3x3 Select(bool3x3 a, bool3x3 b, bool3x3 mask) =>
             new bool3x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static bool All(bool3x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool3x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
         public static bool4x3 Transpose(bool3x4 a) => bool4x3.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static bool3 Diagonal(bool3x4 a) => a.diagonal;
         public static bool3x4 Select(bool3x4 a, bool3x4 b, bool3x4 mask) =>
             new bool3x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static bool All(bool3x4 a) => All(a.c0) && All(a.c1) && All(a.c2) && All(a.c3);
         public static bool Any(bool3x4 a) => Any(a.c0) || Any(a.c1) || Any(a.c2) || Any(a.c3);
 
         public static bool2x4 Transpose(bool4x2 a) => bool2x4.FromRows(a.c0, a.c1);
+        public static bool2 Diagonal(bool4x2 a) => a.diagonal;
         public static bool4x2 Select(bool4x2 a, bool4x2 b, bool4x2 mask) =>
             new bool4x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
         public static bool All(bool4x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool4x2 a) => Any(a.c0) || Any(a.c1);
 
         public static bool3x4 Transpose(bool4x3 a) => bool3x4.FromRows(a.c0, a.c1, a.c2);
+        public static bool3 Diagonal(bool4x3 a) => a.diagonal;
         public static bool4x3 Select(bool4x3 a, bool4x3 b, bool4x3 mask) =>
             new bool4x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
         public static bool All(bool4x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool4x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
         public static bool4x4 Transpose(bool4x4 a) => bool4x4.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static bool4 Diagonal(bool4x4 a) => a.diagonal;
+        public static bool4x4 Diagonal(bool4 v) => new bool4x4 { diagonal = v };
+        public static bool IsIdentity(bool4x4 a) => a.Equals(bool4x4.identity);
         public static bool4x4 Select(bool4x4 a, bool4x4 b, bool4x4 mask) =>
             new bool4x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
         public static bool All(bool4x4 a) => All(a.c0) && All(a.c1) && All(a.c2) && All(a.c3);

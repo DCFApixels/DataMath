@@ -51,6 +51,14 @@ namespace DCFApixels.DataMath
         public uint2x2(double2x2 v) : this(new uint2(v.c0), new uint2(v.c1)) { }
         public static explicit operator uint2x2(double2x2 v) => new uint2x2(v);
 
+        public uint2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint2 diagonal
+        {
+            get => new uint2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
         public uint m10 { get => c0.y; set => c0.y = value; }
@@ -174,6 +182,15 @@ namespace DCFApixels.DataMath
         public static explicit operator uint2x3(float2x3 v) => new uint2x3(v);
         public uint2x3(double2x3 v) : this(new uint2(v.c0), new uint2(v.c1), new uint2(v.c2)) { }
         public static explicit operator uint2x3(double2x3 v) => new uint2x3(v);
+
+        public uint3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint2 diagonal
+        {
+            get => new uint2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+        public uint2 translation { get => c2; set => c2 = value; }
 
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
@@ -305,6 +322,14 @@ namespace DCFApixels.DataMath
         public static explicit operator uint2x4(float2x4 v) => new uint2x4(v);
         public uint2x4(double2x4 v) : this(new uint2(v.c0), new uint2(v.c1), new uint2(v.c2), new uint2(v.c3)) { }
         public static explicit operator uint2x4(double2x4 v) => new uint2x4(v);
+
+        public uint4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint2 diagonal
+        {
+            get => new uint2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
 
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
@@ -439,6 +464,15 @@ namespace DCFApixels.DataMath
         public uint3x2(double3x2 v) : this(new uint3(v.c0), new uint3(v.c1)) { }
         public static explicit operator uint3x2(double3x2 v) => new uint3x2(v);
 
+        public uint2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint2 diagonal
+        {
+            get => new uint2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
         public uint m10 { get => c0.y; set => c0.y = value; }
@@ -566,6 +600,16 @@ namespace DCFApixels.DataMath
         public static explicit operator uint3x3(float3x3 v) => new uint3x3(v);
         public uint3x3(double3x3 v) : this(new uint3(v.c0), new uint3(v.c1), new uint3(v.c2)) { }
         public static explicit operator uint3x3(double3x3 v) => new uint3x3(v);
+
+        public uint3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint3 diagonal
+        {
+            get => new uint3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public uint2 translation { get => c2.xy; set => c2.xy = value; }
 
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
@@ -701,6 +745,21 @@ namespace DCFApixels.DataMath
         public static explicit operator uint3x4(float3x4 v) => new uint3x4(v);
         public uint3x4(double3x4 v) : this(new uint3(v.c0), new uint3(v.c1), new uint3(v.c2), new uint3(v.c3)) { }
         public static explicit operator uint3x4(double3x4 v) => new uint3x4(v);
+
+        public uint4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint3 diagonal
+        {
+            get => new uint3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public uint3 translation { get => c3; set => c3 = value; }
+        public uint3x3 upper3x3
+        {
+            get => new uint3x3(c0, c1, c2);
+            set { c0 = value.c0; c1 = value.c1; c2 = value.c2; }
+        }
 
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
@@ -840,6 +899,16 @@ namespace DCFApixels.DataMath
         public uint4x2(double4x2 v) : this(new uint4(v.c0), new uint4(v.c1)) { }
         public static explicit operator uint4x2(double4x2 v) => new uint4x2(v);
 
+        public uint2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint2 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public uint2 diagonal
+        {
+            get => new uint2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
         public uint m10 { get => c0.y; set => c0.y = value; }
@@ -969,6 +1038,21 @@ namespace DCFApixels.DataMath
         public static explicit operator uint4x3(float4x3 v) => new uint4x3(v);
         public uint4x3(double4x3 v) : this(new uint4(v.c0), new uint4(v.c1), new uint4(v.c2)) { }
         public static explicit operator uint4x3(double4x3 v) => new uint4x3(v);
+
+        public uint3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint3 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public uint3 diagonal
+        {
+            get => new uint3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public uint3x3 upper3x3
+        {
+            get => new uint3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
 
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
@@ -1110,6 +1194,22 @@ namespace DCFApixels.DataMath
         public uint4x4(double4x4 v) : this(new uint4(v.c0), new uint4(v.c1), new uint4(v.c2), new uint4(v.c3)) { }
         public static explicit operator uint4x4(double4x4 v) => new uint4x4(v);
 
+        public uint4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public uint4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public uint4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public uint4 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public uint4 diagonal
+        {
+            get => new uint4(c0.x, c1.y, c2.z, c3.w);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; c3.w = value.w; }
+        }
+        public uint3 translation { get => c3.xyz; set => c3.xyz = value; }
+        public uint3x3 upper3x3
+        {
+            get => new uint3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
+
         public uint m00 { get => c0.x; set => c0.x = value; }
         public uint m01 { get => c1.x; set => c1.x = value; }
         public uint m02 { get => c2.x; set => c2.x = value; }
@@ -1207,8 +1307,13 @@ namespace DCFApixels.DataMath
     public static partial class DM
     {
         public static uint2x2 Transpose(uint2x2 a) => uint2x2.FromRows(a.c0, a.c1);
+        public static uint2 Diagonal(uint2x2 a) => a.diagonal;
+        public static uint2x2 Diagonal(uint2 v) => new uint2x2 { diagonal = v };
+        public static uint Trace(uint2x2 a) => CSum(a.diagonal);
+        public static bool IsIdentity(uint2x2 a) => a.Equals(uint2x2.identity);
         public static uint2x2 Select(uint2x2 a, uint2x2 b, bool2x2 mask) =>
             new uint2x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static uint2x2 OuterProduct(uint2 a, uint2 b) => new uint2x2(a * b.x, a * b.y);
         public static uint2 Mul(uint2 v, uint2x2 a) => new uint2(Dot(v, a.c0), Dot(v, a.c1));
         public static uint2x2 Mul(uint2x2 a, uint2x2 b) =>
             new uint2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1218,8 +1323,10 @@ namespace DCFApixels.DataMath
             new uint2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint3x2 Transpose(uint2x3 a) => uint3x2.FromRows(a.c0, a.c1, a.c2);
+        public static uint2 Diagonal(uint2x3 a) => a.diagonal;
         public static uint2x3 Select(uint2x3 a, uint2x3 b, bool2x3 mask) =>
             new uint2x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static uint2x3 OuterProduct(uint2 a, uint3 b) => new uint2x3(a * b.x, a * b.y, a * b.z);
         public static uint3 Mul(uint2 v, uint2x3 a) => new uint3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static uint2x2 Mul(uint2x3 a, uint3x2 b) =>
             new uint2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1229,8 +1336,10 @@ namespace DCFApixels.DataMath
             new uint2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint4x2 Transpose(uint2x4 a) => uint4x2.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static uint2 Diagonal(uint2x4 a) => a.diagonal;
         public static uint2x4 Select(uint2x4 a, uint2x4 b, bool2x4 mask) =>
             new uint2x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static uint2x4 OuterProduct(uint2 a, uint4 b) => new uint2x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static uint4 Mul(uint2 v, uint2x4 a) => new uint4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static uint2x2 Mul(uint2x4 a, uint4x2 b) =>
             new uint2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1240,8 +1349,10 @@ namespace DCFApixels.DataMath
             new uint2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint2x3 Transpose(uint3x2 a) => uint2x3.FromRows(a.c0, a.c1);
+        public static uint2 Diagonal(uint3x2 a) => a.diagonal;
         public static uint3x2 Select(uint3x2 a, uint3x2 b, bool3x2 mask) =>
             new uint3x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static uint3x2 OuterProduct(uint3 a, uint2 b) => new uint3x2(a * b.x, a * b.y);
         public static uint2 Mul(uint3 v, uint3x2 a) => new uint2(Dot(v, a.c0), Dot(v, a.c1));
         public static uint3x2 Mul(uint3x2 a, uint2x2 b) =>
             new uint3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1251,8 +1362,13 @@ namespace DCFApixels.DataMath
             new uint3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint3x3 Transpose(uint3x3 a) => uint3x3.FromRows(a.c0, a.c1, a.c2);
+        public static uint3 Diagonal(uint3x3 a) => a.diagonal;
+        public static uint3x3 Diagonal(uint3 v) => new uint3x3 { diagonal = v };
+        public static uint Trace(uint3x3 a) => CSum(a.diagonal);
+        public static bool IsIdentity(uint3x3 a) => a.Equals(uint3x3.identity);
         public static uint3x3 Select(uint3x3 a, uint3x3 b, bool3x3 mask) =>
             new uint3x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static uint3x3 OuterProduct(uint3 a, uint3 b) => new uint3x3(a * b.x, a * b.y, a * b.z);
         public static uint3 Mul(uint3 v, uint3x3 a) => new uint3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static uint3x2 Mul(uint3x3 a, uint3x2 b) =>
             new uint3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1262,8 +1378,10 @@ namespace DCFApixels.DataMath
             new uint3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint4x3 Transpose(uint3x4 a) => uint4x3.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static uint3 Diagonal(uint3x4 a) => a.diagonal;
         public static uint3x4 Select(uint3x4 a, uint3x4 b, bool3x4 mask) =>
             new uint3x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static uint3x4 OuterProduct(uint3 a, uint4 b) => new uint3x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static uint4 Mul(uint3 v, uint3x4 a) => new uint4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static uint3x2 Mul(uint3x4 a, uint4x2 b) =>
             new uint3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1273,8 +1391,10 @@ namespace DCFApixels.DataMath
             new uint3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint2x4 Transpose(uint4x2 a) => uint2x4.FromRows(a.c0, a.c1);
+        public static uint2 Diagonal(uint4x2 a) => a.diagonal;
         public static uint4x2 Select(uint4x2 a, uint4x2 b, bool4x2 mask) =>
             new uint4x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static uint4x2 OuterProduct(uint4 a, uint2 b) => new uint4x2(a * b.x, a * b.y);
         public static uint2 Mul(uint4 v, uint4x2 a) => new uint2(Dot(v, a.c0), Dot(v, a.c1));
         public static uint4x2 Mul(uint4x2 a, uint2x2 b) =>
             new uint4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1284,8 +1404,10 @@ namespace DCFApixels.DataMath
             new uint4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint3x4 Transpose(uint4x3 a) => uint3x4.FromRows(a.c0, a.c1, a.c2);
+        public static uint3 Diagonal(uint4x3 a) => a.diagonal;
         public static uint4x3 Select(uint4x3 a, uint4x3 b, bool4x3 mask) =>
             new uint4x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static uint4x3 OuterProduct(uint4 a, uint3 b) => new uint4x3(a * b.x, a * b.y, a * b.z);
         public static uint3 Mul(uint4 v, uint4x3 a) => new uint3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static uint4x2 Mul(uint4x3 a, uint3x2 b) =>
             new uint4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1295,8 +1417,13 @@ namespace DCFApixels.DataMath
             new uint4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static uint4x4 Transpose(uint4x4 a) => uint4x4.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static uint4 Diagonal(uint4x4 a) => a.diagonal;
+        public static uint4x4 Diagonal(uint4 v) => new uint4x4 { diagonal = v };
+        public static uint Trace(uint4x4 a) => CSum(a.diagonal);
+        public static bool IsIdentity(uint4x4 a) => a.Equals(uint4x4.identity);
         public static uint4x4 Select(uint4x4 a, uint4x4 b, bool4x4 mask) =>
             new uint4x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static uint4x4 OuterProduct(uint4 a, uint4 b) => new uint4x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static uint4 Mul(uint4 v, uint4x4 a) => new uint4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static uint4x2 Mul(uint4x4 a, uint4x2 b) =>
             new uint4x2(Mul(a, b.c0), Mul(a, b.c1));

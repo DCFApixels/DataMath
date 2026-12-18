@@ -51,6 +51,14 @@ namespace DCFApixels.DataMath
         public double2x2(float2x2 v) : this(new double2(v.c0), new double2(v.c1)) { }
         public static implicit operator double2x2(float2x2 v) => new double2x2(v);
 
+        public double2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double2 diagonal
+        {
+            get => new double2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
         public double m10 { get => c0.y; set => c0.y = value; }
@@ -168,6 +176,15 @@ namespace DCFApixels.DataMath
         public static implicit operator double2x3(uint2x3 v) => new double2x3(v);
         public double2x3(float2x3 v) : this(new double2(v.c0), new double2(v.c1), new double2(v.c2)) { }
         public static implicit operator double2x3(float2x3 v) => new double2x3(v);
+
+        public double3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double2 diagonal
+        {
+            get => new double2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+        public double2 translation { get => c2; set => c2 = value; }
 
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
@@ -293,6 +310,14 @@ namespace DCFApixels.DataMath
         public static implicit operator double2x4(uint2x4 v) => new double2x4(v);
         public double2x4(float2x4 v) : this(new double2(v.c0), new double2(v.c1), new double2(v.c2), new double2(v.c3)) { }
         public static implicit operator double2x4(float2x4 v) => new double2x4(v);
+
+        public double4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double2 diagonal
+        {
+            get => new double2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
 
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
@@ -421,6 +446,15 @@ namespace DCFApixels.DataMath
         public double3x2(float3x2 v) : this(new double3(v.c0), new double3(v.c1)) { }
         public static implicit operator double3x2(float3x2 v) => new double3x2(v);
 
+        public double2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double2 diagonal
+        {
+            get => new double2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
         public double m10 { get => c0.y; set => c0.y = value; }
@@ -542,6 +576,16 @@ namespace DCFApixels.DataMath
         public static implicit operator double3x3(uint3x3 v) => new double3x3(v);
         public double3x3(float3x3 v) : this(new double3(v.c0), new double3(v.c1), new double3(v.c2)) { }
         public static implicit operator double3x3(float3x3 v) => new double3x3(v);
+
+        public double3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double3 diagonal
+        {
+            get => new double3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public double2 translation { get => c2.xy; set => c2.xy = value; }
 
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
@@ -671,6 +715,21 @@ namespace DCFApixels.DataMath
         public static implicit operator double3x4(uint3x4 v) => new double3x4(v);
         public double3x4(float3x4 v) : this(new double3(v.c0), new double3(v.c1), new double3(v.c2), new double3(v.c3)) { }
         public static implicit operator double3x4(float3x4 v) => new double3x4(v);
+
+        public double4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double3 diagonal
+        {
+            get => new double3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public double3 translation { get => c3; set => c3 = value; }
+        public double3x3 upper3x3
+        {
+            get => new double3x3(c0, c1, c2);
+            set { c0 = value.c0; c1 = value.c1; c2 = value.c2; }
+        }
 
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
@@ -804,6 +863,16 @@ namespace DCFApixels.DataMath
         public double4x2(float4x2 v) : this(new double4(v.c0), new double4(v.c1)) { }
         public static implicit operator double4x2(float4x2 v) => new double4x2(v);
 
+        public double2 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double2 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double2 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double2 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public double2 diagonal
+        {
+            get => new double2(c0.x, c1.y);
+            set { c0.x = value.x; c1.y = value.y; }
+        }
+
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
         public double m10 { get => c0.y; set => c0.y = value; }
@@ -927,6 +996,21 @@ namespace DCFApixels.DataMath
         public static implicit operator double4x3(uint4x3 v) => new double4x3(v);
         public double4x3(float4x3 v) : this(new double4(v.c0), new double4(v.c1), new double4(v.c2)) { }
         public static implicit operator double4x3(float4x3 v) => new double4x3(v);
+
+        public double3 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double3 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double3 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double3 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public double3 diagonal
+        {
+            get => new double3(c0.x, c1.y, c2.z);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; }
+        }
+        public double3x3 upper3x3
+        {
+            get => new double3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
 
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
@@ -1062,6 +1146,22 @@ namespace DCFApixels.DataMath
         public double4x4(float4x4 v) : this(new double4(v.c0), new double4(v.c1), new double4(v.c2), new double4(v.c3)) { }
         public static implicit operator double4x4(float4x4 v) => new double4x4(v);
 
+        public double4 r0 { get => GetRow(0); set => SetRow(0, value); }
+        public double4 r1 { get => GetRow(1); set => SetRow(1, value); }
+        public double4 r2 { get => GetRow(2); set => SetRow(2, value); }
+        public double4 r3 { get => GetRow(3); set => SetRow(3, value); }
+        public double4 diagonal
+        {
+            get => new double4(c0.x, c1.y, c2.z, c3.w);
+            set { c0.x = value.x; c1.y = value.y; c2.z = value.z; c3.w = value.w; }
+        }
+        public double3 translation { get => c3.xyz; set => c3.xyz = value; }
+        public double3x3 upper3x3
+        {
+            get => new double3x3(c0.xyz, c1.xyz, c2.xyz);
+            set { c0.xyz = value.c0; c1.xyz = value.c1; c2.xyz = value.c2; }
+        }
+
         public double m00 { get => c0.x; set => c0.x = value; }
         public double m01 { get => c1.x; set => c1.x = value; }
         public double m02 { get => c2.x; set => c2.x = value; }
@@ -1153,8 +1253,26 @@ namespace DCFApixels.DataMath
     public static partial class DM
     {
         public static double2x2 Transpose(double2x2 a) => double2x2.FromRows(a.c0, a.c1);
+        public static double2 Diagonal(double2x2 a) => a.diagonal;
+        public static double2x2 Diagonal(double2 v) => new double2x2 { diagonal = v };
+        public static double Trace(double2x2 a) => CSum(a.diagonal);
+        public static bool IsFinite(double2x2 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1));
+        public static bool Approximately(double2x2 a, double2x2 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance);
+        public static bool IsIdentity(double2x2 a, double tolerance = 1e-12) => Approximately(a, double2x2.identity, tolerance);
+        public static bool IsOrthogonal(double2x2 a, double tolerance = 1e-12) => IsIdentity(Mul(Transpose(a), a), tolerance);
+        public static double2x2 Orthonormalize(double2x2 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double2x2 a, out double2x2 q)
+        {
+            double2x2 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double2x2)basis : default;
+            return ok;
+        }
         public static double2x2 Select(double2x2 a, double2x2 b, bool2x2 mask) =>
             new double2x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static double2x2 OuterProduct(double2 a, double2 b) => new double2x2(a * b.x, a * b.y);
         public static double2 Mul(double2 v, double2x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double2x2 Mul(double2x2 a, double2x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1164,8 +1282,13 @@ namespace DCFApixels.DataMath
             new double2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double3x2 Transpose(double2x3 a) => double3x2.FromRows(a.c0, a.c1, a.c2);
+        public static double2 Diagonal(double2x3 a) => a.diagonal;
+        public static bool IsFinite(double2x3 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2));
+        public static bool Approximately(double2x3 a, double2x3 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance);
         public static double2x3 Select(double2x3 a, double2x3 b, bool2x3 mask) =>
             new double2x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static double2x3 OuterProduct(double2 a, double3 b) => new double2x3(a * b.x, a * b.y, a * b.z);
         public static double3 Mul(double2 v, double2x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double2x2 Mul(double2x3 a, double3x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1175,8 +1298,13 @@ namespace DCFApixels.DataMath
             new double2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double4x2 Transpose(double2x4 a) => double4x2.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static double2 Diagonal(double2x4 a) => a.diagonal;
+        public static bool IsFinite(double2x4 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2)) && All(IsFinite(a.c3));
+        public static bool Approximately(double2x4 a, double2x4 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance) && All(Abs(a.c3 - b.c3) <= tolerance);
         public static double2x4 Select(double2x4 a, double2x4 b, bool2x4 mask) =>
             new double2x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static double2x4 OuterProduct(double2 a, double4 b) => new double2x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static double4 Mul(double2 v, double2x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double2x2 Mul(double2x4 a, double4x2 b) =>
             new double2x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1186,8 +1314,22 @@ namespace DCFApixels.DataMath
             new double2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double2x3 Transpose(double3x2 a) => double2x3.FromRows(a.c0, a.c1);
+        public static double2 Diagonal(double3x2 a) => a.diagonal;
+        public static bool IsFinite(double3x2 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1));
+        public static bool Approximately(double3x2 a, double3x2 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance);
+        public static double3x2 Orthonormalize(double3x2 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double3x2 a, out double3x2 q)
+        {
+            double3x2 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double3x2)basis : default;
+            return ok;
+        }
         public static double3x2 Select(double3x2 a, double3x2 b, bool3x2 mask) =>
             new double3x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static double3x2 OuterProduct(double3 a, double2 b) => new double3x2(a * b.x, a * b.y);
         public static double2 Mul(double3 v, double3x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double3x2 Mul(double3x2 a, double2x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1197,8 +1339,26 @@ namespace DCFApixels.DataMath
             new double3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double3x3 Transpose(double3x3 a) => double3x3.FromRows(a.c0, a.c1, a.c2);
+        public static double3 Diagonal(double3x3 a) => a.diagonal;
+        public static double3x3 Diagonal(double3 v) => new double3x3 { diagonal = v };
+        public static double Trace(double3x3 a) => CSum(a.diagonal);
+        public static bool IsFinite(double3x3 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2));
+        public static bool Approximately(double3x3 a, double3x3 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance);
+        public static bool IsIdentity(double3x3 a, double tolerance = 1e-12) => Approximately(a, double3x3.identity, tolerance);
+        public static bool IsOrthogonal(double3x3 a, double tolerance = 1e-12) => IsIdentity(Mul(Transpose(a), a), tolerance);
+        public static double3x3 Orthonormalize(double3x3 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double3x3 a, out double3x3 q)
+        {
+            double3x3 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double3x3)basis : default;
+            return ok;
+        }
         public static double3x3 Select(double3x3 a, double3x3 b, bool3x3 mask) =>
             new double3x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static double3x3 OuterProduct(double3 a, double3 b) => new double3x3(a * b.x, a * b.y, a * b.z);
         public static double3 Mul(double3 v, double3x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double3x2 Mul(double3x3 a, double3x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1208,8 +1368,13 @@ namespace DCFApixels.DataMath
             new double3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double4x3 Transpose(double3x4 a) => double4x3.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static double3 Diagonal(double3x4 a) => a.diagonal;
+        public static bool IsFinite(double3x4 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2)) && All(IsFinite(a.c3));
+        public static bool Approximately(double3x4 a, double3x4 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance) && All(Abs(a.c3 - b.c3) <= tolerance);
         public static double3x4 Select(double3x4 a, double3x4 b, bool3x4 mask) =>
             new double3x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static double3x4 OuterProduct(double3 a, double4 b) => new double3x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static double4 Mul(double3 v, double3x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double3x2 Mul(double3x4 a, double4x2 b) =>
             new double3x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1219,8 +1384,22 @@ namespace DCFApixels.DataMath
             new double3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double2x4 Transpose(double4x2 a) => double2x4.FromRows(a.c0, a.c1);
+        public static double2 Diagonal(double4x2 a) => a.diagonal;
+        public static bool IsFinite(double4x2 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1));
+        public static bool Approximately(double4x2 a, double4x2 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance);
+        public static double4x2 Orthonormalize(double4x2 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double4x2 a, out double4x2 q)
+        {
+            double4x2 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double4x2)basis : default;
+            return ok;
+        }
         public static double4x2 Select(double4x2 a, double4x2 b, bool4x2 mask) =>
             new double4x2(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1));
+        public static double4x2 OuterProduct(double4 a, double2 b) => new double4x2(a * b.x, a * b.y);
         public static double2 Mul(double4 v, double4x2 a) => new double2(Dot(v, a.c0), Dot(v, a.c1));
         public static double4x2 Mul(double4x2 a, double2x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1230,8 +1409,22 @@ namespace DCFApixels.DataMath
             new double4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double3x4 Transpose(double4x3 a) => double3x4.FromRows(a.c0, a.c1, a.c2);
+        public static double3 Diagonal(double4x3 a) => a.diagonal;
+        public static bool IsFinite(double4x3 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2));
+        public static bool Approximately(double4x3 a, double4x3 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance);
+        public static double4x3 Orthonormalize(double4x3 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double4x3 a, out double4x3 q)
+        {
+            double4x3 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double4x3)basis : default;
+            return ok;
+        }
         public static double4x3 Select(double4x3 a, double4x3 b, bool4x3 mask) =>
             new double4x3(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2));
+        public static double4x3 OuterProduct(double4 a, double3 b) => new double4x3(a * b.x, a * b.y, a * b.z);
         public static double3 Mul(double4 v, double4x3 a) => new double3(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2));
         public static double4x2 Mul(double4x3 a, double3x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));
@@ -1241,8 +1434,26 @@ namespace DCFApixels.DataMath
             new double4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
         public static double4x4 Transpose(double4x4 a) => double4x4.FromRows(a.c0, a.c1, a.c2, a.c3);
+        public static double4 Diagonal(double4x4 a) => a.diagonal;
+        public static double4x4 Diagonal(double4 v) => new double4x4 { diagonal = v };
+        public static double Trace(double4x4 a) => CSum(a.diagonal);
+        public static bool IsFinite(double4x4 a) => All(IsFinite(a.c0)) && All(IsFinite(a.c1)) && All(IsFinite(a.c2)) && All(IsFinite(a.c3));
+        public static bool Approximately(double4x4 a, double4x4 b, double tolerance = 1e-12) =>
+            IsFinite(tolerance) && All(Abs(a.c0 - b.c0) <= tolerance) && All(Abs(a.c1 - b.c1) <= tolerance) && All(Abs(a.c2 - b.c2) <= tolerance) && All(Abs(a.c3 - b.c3) <= tolerance);
+        public static bool IsIdentity(double4x4 a, double tolerance = 1e-12) => Approximately(a, double4x4.identity, tolerance);
+        public static bool IsOrthogonal(double4x4 a, double tolerance = 1e-12) => IsIdentity(Mul(Transpose(a), a), tolerance);
+        public static double4x4 Orthonormalize(double4x4 a) =>
+            TryOrthonormalize(a, out var q) ? q : throw InvalidBasis();
+        public static bool TryOrthonormalize(double4x4 a, out double4x4 q)
+        {
+            double4x4 basis = a;
+            bool ok = OrthonormalizeColumns(ref basis, 1e-12);
+            q = ok ? (double4x4)basis : default;
+            return ok;
+        }
         public static double4x4 Select(double4x4 a, double4x4 b, bool4x4 mask) =>
             new double4x4(Select(a.c0, b.c0, mask.c0), Select(a.c1, b.c1, mask.c1), Select(a.c2, b.c2, mask.c2), Select(a.c3, b.c3, mask.c3));
+        public static double4x4 OuterProduct(double4 a, double4 b) => new double4x4(a * b.x, a * b.y, a * b.z, a * b.w);
         public static double4 Mul(double4 v, double4x4 a) => new double4(Dot(v, a.c0), Dot(v, a.c1), Dot(v, a.c2), Dot(v, a.c3));
         public static double4x2 Mul(double4x4 a, double4x2 b) =>
             new double4x2(Mul(a, b.c0), Mul(a, b.c1));

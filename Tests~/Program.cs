@@ -8,7 +8,9 @@ internal static class Program
         {
             int checks = BasicsTests.Run() + RangesTests.Run() + RandomTests.Run() + GridTests.Run()
                 + RotationTests.Run() + ColorTests.Run() + EaseTests.Run() + SwizzleTests.Run()
-                + MatrixTests.Run() + MatrixViewTests.Run() + MatrixInverseTests.Run() + MatrixTransformTests.Run();
+                + MatrixTests.Run() + MatrixViewTests.Run() + MatrixInverseTests.Run() + MatrixTransformTests.Run()
+                + MatrixAffineTests.Run() + MatrixProjectionTests.Run() + MatrixFactoryTests.Run()
+                + MatrixBasisTests.Run() + MatrixSolveTests.Run();
             Console.WriteLine($"DataMath passed {checks} checks.");
             return 0;
         }
