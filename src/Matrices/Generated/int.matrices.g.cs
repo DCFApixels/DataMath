@@ -4,7 +4,7 @@ using DCFApixels.DataMath.Internal;
 
 namespace DCFApixels.DataMath
 {
-    public partial struct int2x2 : IMatrix<int>, IEquatable<int2x2>
+    public partial struct int2x2 : IMatrix<int>, IEquatable<int2x2>, IFormattable
     {
         public const int Rows = 2, Columns = 2, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -17,7 +17,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public int2x2(int2x2 value) : this(value.c0, value.c1) { }
+        public int2x2(bool value) : this(new int2(value), new int2(value)) { }
         public int2x2(int value) : this(new int2(value), new int2(value)) { }
+        public int2x2(uint value) : this(new int2(value), new int2(value)) { }
+        public int2x2(float value) : this(new int2(value), new int2(value)) { }
+        public int2x2(double value) : this(new int2(value), new int2(value)) { }
         public int2x2(int m00, int m01, int m10, int m11)
             : this(new int2(m00, m10), new int2(m01, m11)) { }
         public static int2x2 FromRows(int2 r0, int2 r1) =>
@@ -132,10 +137,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int2x2 other) => c0.Equals(other.c0) && c1.Equals(other.c1);
         public override bool Equals(object obj) => obj is int2x2 other && Equals(other);
         public override int GetHashCode() => unchecked(c0.GetHashCode() * 397 ^ c1.GetHashCode());
-        public override string ToString() => $"int2x2({c0.x}, {c1.x}; {c0.y}, {c1.y})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int2x2, int>(this, nameof(int2x2), format, formatProvider);
     }
 
-    public partial struct int2x3 : IMatrix<int>, IEquatable<int2x3>
+    public partial struct int2x3 : IMatrix<int>, IEquatable<int2x3>, IFormattable
     {
         public const int Rows = 2, Columns = 3, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -148,7 +156,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public int2x3(int2x3 value) : this(value.c0, value.c1, value.c2) { }
+        public int2x3(bool value) : this(new int2(value), new int2(value), new int2(value)) { }
         public int2x3(int value) : this(new int2(value), new int2(value), new int2(value)) { }
+        public int2x3(uint value) : this(new int2(value), new int2(value), new int2(value)) { }
+        public int2x3(float value) : this(new int2(value), new int2(value), new int2(value)) { }
+        public int2x3(double value) : this(new int2(value), new int2(value), new int2(value)) { }
         public int2x3(int m00, int m01, int m02, int m10, int m11, int m12)
             : this(new int2(m00, m10), new int2(m01, m11), new int2(m02, m12)) { }
         public static int2x3 FromRows(int3 r0, int3 r1) =>
@@ -270,10 +283,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int2x3 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2);
         public override bool Equals(object obj) => obj is int2x3 other && Equals(other);
         public override int GetHashCode() => unchecked((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode());
-        public override string ToString() => $"int2x3({c0.x}, {c1.x}, {c2.x}; {c0.y}, {c1.y}, {c2.y})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int2x3, int>(this, nameof(int2x3), format, formatProvider);
     }
 
-    public partial struct int2x4 : IMatrix<int>, IEquatable<int2x4>
+    public partial struct int2x4 : IMatrix<int>, IEquatable<int2x4>, IFormattable
     {
         public const int Rows = 2, Columns = 4, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -287,7 +303,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public int2x4(int2x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
+        public int2x4(bool value) : this(new int2(value), new int2(value), new int2(value), new int2(value)) { }
         public int2x4(int value) : this(new int2(value), new int2(value), new int2(value), new int2(value)) { }
+        public int2x4(uint value) : this(new int2(value), new int2(value), new int2(value), new int2(value)) { }
+        public int2x4(float value) : this(new int2(value), new int2(value), new int2(value), new int2(value)) { }
+        public int2x4(double value) : this(new int2(value), new int2(value), new int2(value), new int2(value)) { }
         public int2x4(int m00, int m01, int m02, int m03, int m10, int m11, int m12, int m13)
             : this(new int2(m00, m10), new int2(m01, m11), new int2(m02, m12), new int2(m03, m13)) { }
         public static int2x4 FromRows(int4 r0, int4 r1) =>
@@ -414,10 +435,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int2x4 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2) && c3.Equals(other.c3);
         public override bool Equals(object obj) => obj is int2x4 other && Equals(other);
         public override int GetHashCode() => unchecked(((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode()) * 397 ^ c3.GetHashCode());
-        public override string ToString() => $"int2x4({c0.x}, {c1.x}, {c2.x}, {c3.x}; {c0.y}, {c1.y}, {c2.y}, {c3.y})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int2x4, int>(this, nameof(int2x4), format, formatProvider);
     }
 
-    public partial struct int3x2 : IMatrix<int>, IEquatable<int3x2>
+    public partial struct int3x2 : IMatrix<int>, IEquatable<int3x2>, IFormattable
     {
         public const int Rows = 3, Columns = 2, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -429,7 +453,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public int3x2(int3x2 value) : this(value.c0, value.c1) { }
+        public int3x2(bool value) : this(new int3(value), new int3(value)) { }
         public int3x2(int value) : this(new int3(value), new int3(value)) { }
+        public int3x2(uint value) : this(new int3(value), new int3(value)) { }
+        public int3x2(float value) : this(new int3(value), new int3(value)) { }
+        public int3x2(double value) : this(new int3(value), new int3(value)) { }
         public int3x2(int m00, int m01, int m10, int m11, int m20, int m21)
             : this(new int3(m00, m10, m20), new int3(m01, m11, m21)) { }
         public static int3x2 FromRows(int2 r0, int2 r1, int2 r2) =>
@@ -548,10 +577,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int3x2 other) => c0.Equals(other.c0) && c1.Equals(other.c1);
         public override bool Equals(object obj) => obj is int3x2 other && Equals(other);
         public override int GetHashCode() => unchecked(c0.GetHashCode() * 397 ^ c1.GetHashCode());
-        public override string ToString() => $"int3x2({c0.x}, {c1.x}; {c0.y}, {c1.y}; {c0.z}, {c1.z})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int3x2, int>(this, nameof(int3x2), format, formatProvider);
     }
 
-    public partial struct int3x3 : IMatrix<int>, IEquatable<int3x3>
+    public partial struct int3x3 : IMatrix<int>, IEquatable<int3x3>, IFormattable
     {
         public const int Rows = 3, Columns = 3, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -565,7 +597,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public int3x3(int3x3 value) : this(value.c0, value.c1, value.c2) { }
+        public int3x3(bool value) : this(new int3(value), new int3(value), new int3(value)) { }
         public int3x3(int value) : this(new int3(value), new int3(value), new int3(value)) { }
+        public int3x3(uint value) : this(new int3(value), new int3(value), new int3(value)) { }
+        public int3x3(float value) : this(new int3(value), new int3(value), new int3(value)) { }
+        public int3x3(double value) : this(new int3(value), new int3(value), new int3(value)) { }
         public int3x3(int m00, int m01, int m02, int m10, int m11, int m12, int m20, int m21, int m22)
             : this(new int3(m00, m10, m20), new int3(m01, m11, m21), new int3(m02, m12, m22)) { }
         public static int3x3 FromRows(int3 r0, int3 r1, int3 r2) =>
@@ -692,10 +729,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int3x3 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2);
         public override bool Equals(object obj) => obj is int3x3 other && Equals(other);
         public override int GetHashCode() => unchecked((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode());
-        public override string ToString() => $"int3x3({c0.x}, {c1.x}, {c2.x}; {c0.y}, {c1.y}, {c2.y}; {c0.z}, {c1.z}, {c2.z})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int3x3, int>(this, nameof(int3x3), format, formatProvider);
     }
 
-    public partial struct int3x4 : IMatrix<int>, IEquatable<int3x4>
+    public partial struct int3x4 : IMatrix<int>, IEquatable<int3x4>, IFormattable
     {
         public const int Rows = 3, Columns = 4, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -709,7 +749,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public int3x4(int3x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
+        public int3x4(bool value) : this(new int3(value), new int3(value), new int3(value), new int3(value)) { }
         public int3x4(int value) : this(new int3(value), new int3(value), new int3(value), new int3(value)) { }
+        public int3x4(uint value) : this(new int3(value), new int3(value), new int3(value), new int3(value)) { }
+        public int3x4(float value) : this(new int3(value), new int3(value), new int3(value), new int3(value)) { }
+        public int3x4(double value) : this(new int3(value), new int3(value), new int3(value), new int3(value)) { }
         public int3x4(int m00, int m01, int m02, int m03, int m10, int m11, int m12, int m13, int m20, int m21, int m22, int m23)
             : this(new int3(m00, m10, m20), new int3(m01, m11, m21), new int3(m02, m12, m22), new int3(m03, m13, m23)) { }
         public static int3x4 FromRows(int4 r0, int4 r1, int4 r2) =>
@@ -848,10 +893,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int3x4 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2) && c3.Equals(other.c3);
         public override bool Equals(object obj) => obj is int3x4 other && Equals(other);
         public override int GetHashCode() => unchecked(((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode()) * 397 ^ c3.GetHashCode());
-        public override string ToString() => $"int3x4({c0.x}, {c1.x}, {c2.x}, {c3.x}; {c0.y}, {c1.y}, {c2.y}, {c3.y}; {c0.z}, {c1.z}, {c2.z}, {c3.z})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int3x4, int>(this, nameof(int3x4), format, formatProvider);
     }
 
-    public partial struct int4x2 : IMatrix<int>, IEquatable<int4x2>
+    public partial struct int4x2 : IMatrix<int>, IEquatable<int4x2>, IFormattable
     {
         public const int Rows = 4, Columns = 2, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -863,7 +911,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public int4x2(int4x2 value) : this(value.c0, value.c1) { }
+        public int4x2(bool value) : this(new int4(value), new int4(value)) { }
         public int4x2(int value) : this(new int4(value), new int4(value)) { }
+        public int4x2(uint value) : this(new int4(value), new int4(value)) { }
+        public int4x2(float value) : this(new int4(value), new int4(value)) { }
+        public int4x2(double value) : this(new int4(value), new int4(value)) { }
         public int4x2(int m00, int m01, int m10, int m11, int m20, int m21, int m30, int m31)
             : this(new int4(m00, m10, m20, m30), new int4(m01, m11, m21, m31)) { }
         public static int4x2 FromRows(int2 r0, int2 r1, int2 r2, int2 r3) =>
@@ -986,10 +1039,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int4x2 other) => c0.Equals(other.c0) && c1.Equals(other.c1);
         public override bool Equals(object obj) => obj is int4x2 other && Equals(other);
         public override int GetHashCode() => unchecked(c0.GetHashCode() * 397 ^ c1.GetHashCode());
-        public override string ToString() => $"int4x2({c0.x}, {c1.x}; {c0.y}, {c1.y}; {c0.z}, {c1.z}; {c0.w}, {c1.w})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int4x2, int>(this, nameof(int4x2), format, formatProvider);
     }
 
-    public partial struct int4x3 : IMatrix<int>, IEquatable<int4x3>
+    public partial struct int4x3 : IMatrix<int>, IEquatable<int4x3>, IFormattable
     {
         public const int Rows = 4, Columns = 3, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -1002,7 +1058,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public int4x3(int4x3 value) : this(value.c0, value.c1, value.c2) { }
+        public int4x3(bool value) : this(new int4(value), new int4(value), new int4(value)) { }
         public int4x3(int value) : this(new int4(value), new int4(value), new int4(value)) { }
+        public int4x3(uint value) : this(new int4(value), new int4(value), new int4(value)) { }
+        public int4x3(float value) : this(new int4(value), new int4(value), new int4(value)) { }
+        public int4x3(double value) : this(new int4(value), new int4(value), new int4(value)) { }
         public int4x3(int m00, int m01, int m02, int m10, int m11, int m12, int m20, int m21, int m22, int m30, int m31, int m32)
             : this(new int4(m00, m10, m20, m30), new int4(m01, m11, m21, m31), new int4(m02, m12, m22, m32)) { }
         public static int4x3 FromRows(int3 r0, int3 r1, int3 r2, int3 r3) =>
@@ -1138,10 +1199,13 @@ namespace DCFApixels.DataMath
         public bool Equals(int4x3 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2);
         public override bool Equals(object obj) => obj is int4x3 other && Equals(other);
         public override int GetHashCode() => unchecked((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode());
-        public override string ToString() => $"int4x3({c0.x}, {c1.x}, {c2.x}; {c0.y}, {c1.y}, {c2.y}; {c0.z}, {c1.z}, {c2.z}; {c0.w}, {c1.w}, {c2.w})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int4x3, int>(this, nameof(int4x3), format, formatProvider);
     }
 
-    public partial struct int4x4 : IMatrix<int>, IEquatable<int4x4>
+    public partial struct int4x4 : IMatrix<int>, IEquatable<int4x4>, IFormattable
     {
         public const int Rows = 4, Columns = 4, Count = Rows * Columns;
         int IMatrix<int>.Rows => Rows;
@@ -1156,7 +1220,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public int4x4(int4x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
+        public int4x4(bool value) : this(new int4(value), new int4(value), new int4(value), new int4(value)) { }
         public int4x4(int value) : this(new int4(value), new int4(value), new int4(value), new int4(value)) { }
+        public int4x4(uint value) : this(new int4(value), new int4(value), new int4(value), new int4(value)) { }
+        public int4x4(float value) : this(new int4(value), new int4(value), new int4(value), new int4(value)) { }
+        public int4x4(double value) : this(new int4(value), new int4(value), new int4(value), new int4(value)) { }
         public int4x4(int m00, int m01, int m02, int m03, int m10, int m11, int m12, int m13, int m20, int m21, int m22, int m23, int m30, int m31, int m32, int m33)
             : this(new int4(m00, m10, m20, m30), new int4(m01, m11, m21, m31), new int4(m02, m12, m22, m32), new int4(m03, m13, m23, m33)) { }
         public static int4x4 FromRows(int4 r0, int4 r1, int4 r2, int4 r3) =>
@@ -1301,11 +1370,18 @@ namespace DCFApixels.DataMath
         public bool Equals(int4x4 other) => c0.Equals(other.c0) && c1.Equals(other.c1) && c2.Equals(other.c2) && c3.Equals(other.c3);
         public override bool Equals(object obj) => obj is int4x4 other && Equals(other);
         public override int GetHashCode() => unchecked(((c0.GetHashCode() * 397 ^ c1.GetHashCode()) * 397 ^ c2.GetHashCode()) * 397 ^ c3.GetHashCode());
-        public override string ToString() => $"int4x4({c0.x}, {c1.x}, {c2.x}, {c3.x}; {c0.y}, {c1.y}, {c2.y}, {c3.y}; {c0.z}, {c1.z}, {c2.z}, {c3.z}; {c0.w}, {c1.w}, {c2.w}, {c3.w})";
+        public override string ToString() => ToString(null, null);
+        public string ToString(string format) => ToString(format, null);
+        public string ToString(string format, IFormatProvider formatProvider) =>
+            MatrixFormatting.Format<int4x4, int>(this, nameof(int4x4), format, formatProvider);
     }
 
     public static partial class DM
     {
+        public static int Hash(int2x2 a) => a.GetHashCode();
+        public static uint UHash(int2x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(int2x2 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static int2x2 Transpose(int2x2 a) => int2x2.FromRows(a.c0, a.c1);
         public static int2 Diagonal(int2x2 a) => a.diagonal;
         public static int2x2 Diagonal(int2 v) => new int2x2 { diagonal = v };
@@ -1324,6 +1400,10 @@ namespace DCFApixels.DataMath
         public static int2x4 Mul(int2x2 a, int2x4 b) =>
             new int2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int2x3 a) => a.GetHashCode();
+        public static uint UHash(int2x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(int2x3 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static int3x2 Transpose(int2x3 a) => int3x2.FromRows(a.c0, a.c1, a.c2);
         public static int2 Diagonal(int2x3 a) => a.diagonal;
         public static int2x3 Select(int2x3 a, int2x3 b, bool2x3 mask) =>
@@ -1339,6 +1419,10 @@ namespace DCFApixels.DataMath
         public static int2x4 Mul(int2x3 a, int3x4 b) =>
             new int2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int2x4 a) => a.GetHashCode();
+        public static uint UHash(int2x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(int2x4 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static int4x2 Transpose(int2x4 a) => int4x2.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static int2 Diagonal(int2x4 a) => a.diagonal;
         public static int2x4 Select(int2x4 a, int2x4 b, bool2x4 mask) =>
@@ -1354,6 +1438,10 @@ namespace DCFApixels.DataMath
         public static int2x4 Mul(int2x4 a, int4x4 b) =>
             new int2x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int3x2 a) => a.GetHashCode();
+        public static uint UHash(int3x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(int3x2 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static int2x3 Transpose(int3x2 a) => int2x3.FromRows(a.c0, a.c1);
         public static int2 Diagonal(int3x2 a) => a.diagonal;
         public static int3x2 Select(int3x2 a, int3x2 b, bool3x2 mask) =>
@@ -1369,6 +1457,10 @@ namespace DCFApixels.DataMath
         public static int3x4 Mul(int3x2 a, int2x4 b) =>
             new int3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int3x3 a) => a.GetHashCode();
+        public static uint UHash(int3x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(int3x3 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static int3x3 Transpose(int3x3 a) => int3x3.FromRows(a.c0, a.c1, a.c2);
         public static int3 Diagonal(int3x3 a) => a.diagonal;
         public static int3x3 Diagonal(int3 v) => new int3x3 { diagonal = v };
@@ -1387,6 +1479,10 @@ namespace DCFApixels.DataMath
         public static int3x4 Mul(int3x3 a, int3x4 b) =>
             new int3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int3x4 a) => a.GetHashCode();
+        public static uint UHash(int3x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(int3x4 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static int4x3 Transpose(int3x4 a) => int4x3.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static int3 Diagonal(int3x4 a) => a.diagonal;
         public static int3x4 Select(int3x4 a, int3x4 b, bool3x4 mask) =>
@@ -1402,6 +1498,10 @@ namespace DCFApixels.DataMath
         public static int3x4 Mul(int3x4 a, int4x4 b) =>
             new int3x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int4x2 a) => a.GetHashCode();
+        public static uint UHash(int4x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(int4x2 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static int2x4 Transpose(int4x2 a) => int2x4.FromRows(a.c0, a.c1);
         public static int2 Diagonal(int4x2 a) => a.diagonal;
         public static int4x2 Select(int4x2 a, int4x2 b, bool4x2 mask) =>
@@ -1417,6 +1517,10 @@ namespace DCFApixels.DataMath
         public static int4x4 Mul(int4x2 a, int2x4 b) =>
             new int4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int4x3 a) => a.GetHashCode();
+        public static uint UHash(int4x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(int4x3 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static int3x4 Transpose(int4x3 a) => int3x4.FromRows(a.c0, a.c1, a.c2);
         public static int3 Diagonal(int4x3 a) => a.diagonal;
         public static int4x3 Select(int4x3 a, int4x3 b, bool4x3 mask) =>
@@ -1432,6 +1536,10 @@ namespace DCFApixels.DataMath
         public static int4x4 Mul(int4x3 a, int3x4 b) =>
             new int4x4(Mul(a, b.c0), Mul(a, b.c1), Mul(a, b.c2), Mul(a, b.c3));
 
+        public static int Hash(int4x4 a) => a.GetHashCode();
+        public static uint UHash(int4x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(int4x4 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static int4x4 Transpose(int4x4 a) => int4x4.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static int4 Diagonal(int4x4 a) => a.diagonal;
         public static int4x4 Diagonal(int4 v) => new int4x4 { diagonal = v };

@@ -2,6 +2,11 @@ namespace DCFApixels.DataMath
 {
     public partial struct float2x2
     {
+        /// <summary>Copies only the upper-left 2x2 block.</summary>
+        public float2x2(float2x3 m) : this(m.c0, m.c1) { }
+        /// <summary>Copies only the upper-left 2x2 block.</summary>
+        public float2x2(float3x3 m) : this(m.c0.xy, m.c1.xy) { }
+
         /// <summary>Counterclockwise rotation in radians for column vectors.</summary>
         public static float2x2 Rotate(float radians)
         {
@@ -12,6 +17,7 @@ namespace DCFApixels.DataMath
 
     public partial struct float2x3
     {
+        public float2x3(float2x2 linear) : this(linear, float2.zero) { }
         public float2x3(float2x2 linear, float2 translation) : this(linear.c0, linear.c1, translation) { }
 
         public static float2x3 TRS(float2 translation, float radians, float2 scale)
@@ -23,6 +29,13 @@ namespace DCFApixels.DataMath
 
     public partial struct float3x3
     {
+        /// <summary>Embeds a 2D linear transform with zero translation and homogeneous Z equal to one.</summary>
+        public float3x3(float2x2 linear) : this(new float2x3(linear)) { }
+        /// <summary>Copies only the upper-left 3x3 block, preserving scale and shear.</summary>
+        public float3x3(float3x4 m) : this(m.c0, m.c1, m.c2) { }
+        /// <summary>Copies only the upper-left 3x3 block, preserving scale and shear.</summary>
+        public float3x3(float4x4 m) : this(m.upper3x3) { }
+
         public float3x3(quat rotation)
         {
             var q = DM.NormalizeSafe(rotation);
@@ -36,10 +49,17 @@ namespace DCFApixels.DataMath
     {
         /// <summary>Requires an orthonormal rotation matrix without scale or reflection.</summary>
         public quat(float3x3 rotation) : this(rotation.c0, rotation.c1, rotation.c2) { }
+        /// <summary>Uses the upper-left 3x3 rotation. For scale or shear use DM.ExtractRotation.</summary>
+        public quat(float3x4 m) : this(m.upper3x3) { }
+        /// <summary>Uses the upper-left 3x3 rotation. For scale or shear use DM.ExtractRotation.</summary>
+        public quat(float4x4 m) : this(m.upper3x3) { }
     }
 
     public partial struct float3x4
     {
+        public float3x4(float3x3 linear) : this(linear, float3.zero) { }
+        public float3x4(quat rotation) : this(rotation, float3.zero) { }
+
         public float3x4(float3x3 linear, float3 translation)
             : this(linear.c0, linear.c1, linear.c2, translation) { }
 
@@ -55,6 +75,9 @@ namespace DCFApixels.DataMath
 
     public partial struct float4x4
     {
+        public float4x4(float3x3 linear) : this(linear, float3.zero) { }
+        public float4x4(quat rotation) : this(rotation, float3.zero) { }
+
         public float4x4(float3x4 affine)
             : this(new float4(affine.c0, 0f), new float4(affine.c1, 0f),
                    new float4(affine.c2, 0f), new float4(affine.c3, 1f)) { }

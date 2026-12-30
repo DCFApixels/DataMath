@@ -51,7 +51,8 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
 
     private void WriteType()
     {
-        output.AppendLine($"    public partial struct {type} : IMatrix<{scalar}>, IEquatable<{type}>");
+        string formatting = scalar == "bool" ? "" : ", IFormattable";
+        output.AppendLine($"    public partial struct {type} : IMatrix<{scalar}>, IEquatable<{type}>{formatting}");
         output.AppendLine("    {");
         Line($"public const int Rows = {rows}, Columns = {columns}, Count = Rows * Columns;");
         Line($"int IMatrix<{scalar}>.Rows => Rows;");
@@ -77,8 +78,18 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
         for (int j = 1; j < columns; j++)
             hash = $"({hash} * 397 ^ c{j}.GetHashCode())";
         Line($"public override int GetHashCode() => unchecked{hash};");
-        string values = Rows(i => Cols(j => "{" + Field(i, j) + "}"), "; ");
-        Line($"public override string ToString() => $\"{type}({values})\";");
+        if (scalar == "bool")
+        {
+            string values = Rows(i => Cols(j => "{" + Field(i, j) + "}"), "; ");
+            Line($"public override string ToString() => $\"{type}({values})\";");
+        }
+        else
+        {
+            Line("public override string ToString() => ToString(null, null);");
+            Line("public string ToString(string format) => ToString(format, null);");
+            Line("public string ToString(string format, IFormatProvider formatProvider) =>");
+            Line($"    MatrixFormatting.Format<{type}, {scalar}>(this, nameof({type}), format, formatProvider);");
+        }
         output.AppendLine("    }");
         Line();
     }
@@ -90,7 +101,10 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
         for (int j = 0; j < columns; j++)
             Line($"    this.c{j} = c{j};");
         Line("}");
-        Line($"public {type}({scalar} value) : this({Cols(_ => $"new {col}(value)")}) {{ }}");
+        Line($"public {type}({type} value) : this({Cols(j => $"value.c{j}")}) {{ }}");
+        // Match scalar arguments directly, before C# considers implicit conversions to other matrices.
+        foreach (string source in Scalars)
+            Line($"public {type}({source} value) : this({Cols(_ => $"new {col}(value)")}) {{ }}");
         Line($"public {type}({Cells((i, j) => $"{scalar} m{i}{j}")})");
         Line($"    : this({Cols(j => $"new {col}({Rows(i => $"m{i}{j}")})")}) {{ }}");
         Line($"public static {type} FromRows({Rows(i => $"{row} r{i}")}) =>");
@@ -230,6 +244,10 @@ internal sealed class MatrixGenerator(string scalar, int rows, int columns, Stri
     private void WriteOverloads()
     {
         string transposed = $"{scalar}{columns}x{rows}";
+        Line($"public static int Hash({type} a) => a.GetHashCode();");
+        Line($"public static uint UHash({type} a) => unchecked((uint)Hash(a));");
+        Line("/// <summary>One unsigned vector hash per row, in row order.</summary>");
+        Line($"public static uint{rows} HashWide({type} a) => new uint{rows}({Rows(i => $"UHash(a.r{i})")});");
         Line($"public static {transposed} Transpose({type} a) => {transposed}.FromRows({Cols(j => $"a.c{j}")});");
         Line($"public static {diagonal} Diagonal({type} a) => a.diagonal;");
         if (rows == columns)

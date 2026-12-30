@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace DCFApixels.DataMath
 {
@@ -10,6 +11,27 @@ namespace DCFApixels.DataMath
         T this[int row, int column] { get; set; }
         void CopyTo(Span<T> destination);
         bool TryCopyTo(Span<T> destination);
+    }
+
+    internal static class MatrixFormatting
+    {
+        internal static string Format<TMatrix, T>(TMatrix matrix, string name, string format, IFormatProvider provider)
+            where TMatrix : unmanaged, IMatrix<T>
+            where T : unmanaged, IFormattable
+        {
+            var text = new StringBuilder(name.Length + matrix.Rows * matrix.Columns * 6);
+            text.Append(name).Append('(');
+            for (int row = 0; row < matrix.Rows; row++)
+            {
+                if (row != 0) text.Append("; ");
+                for (int column = 0; column < matrix.Columns; column++)
+                {
+                    if (column != 0) text.Append(", ");
+                    text.Append(matrix[row, column].ToString(format, provider));
+                }
+            }
+            return text.Append(')').ToString();
+        }
     }
 
     // Keep the serialized fields explicit. CodeGen~ supplies the repetitive members.

@@ -17,7 +17,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public bool2x2(bool2x2 value) : this(value.c0, value.c1) { }
         public bool2x2(bool value) : this(new bool2(value), new bool2(value)) { }
+        public bool2x2(int value) : this(new bool2(value), new bool2(value)) { }
+        public bool2x2(uint value) : this(new bool2(value), new bool2(value)) { }
+        public bool2x2(float value) : this(new bool2(value), new bool2(value)) { }
+        public bool2x2(double value) : this(new bool2(value), new bool2(value)) { }
         public bool2x2(bool m00, bool m01, bool m10, bool m11)
             : this(new bool2(m00, m10), new bool2(m01, m11)) { }
         public static bool2x2 FromRows(bool2 r0, bool2 r1) =>
@@ -133,7 +138,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public bool2x3(bool2x3 value) : this(value.c0, value.c1, value.c2) { }
         public bool2x3(bool value) : this(new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x3(int value) : this(new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x3(uint value) : this(new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x3(float value) : this(new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x3(double value) : this(new bool2(value), new bool2(value), new bool2(value)) { }
         public bool2x3(bool m00, bool m01, bool m02, bool m10, bool m11, bool m12)
             : this(new bool2(m00, m10), new bool2(m01, m11), new bool2(m02, m12)) { }
         public static bool2x3 FromRows(bool3 r0, bool3 r1) =>
@@ -256,7 +266,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public bool2x4(bool2x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
         public bool2x4(bool value) : this(new bool2(value), new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x4(int value) : this(new bool2(value), new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x4(uint value) : this(new bool2(value), new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x4(float value) : this(new bool2(value), new bool2(value), new bool2(value), new bool2(value)) { }
+        public bool2x4(double value) : this(new bool2(value), new bool2(value), new bool2(value), new bool2(value)) { }
         public bool2x4(bool m00, bool m01, bool m02, bool m03, bool m10, bool m11, bool m12, bool m13)
             : this(new bool2(m00, m10), new bool2(m01, m11), new bool2(m02, m12), new bool2(m03, m13)) { }
         public static bool2x4 FromRows(bool4 r0, bool4 r1) =>
@@ -383,7 +398,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public bool3x2(bool3x2 value) : this(value.c0, value.c1) { }
         public bool3x2(bool value) : this(new bool3(value), new bool3(value)) { }
+        public bool3x2(int value) : this(new bool3(value), new bool3(value)) { }
+        public bool3x2(uint value) : this(new bool3(value), new bool3(value)) { }
+        public bool3x2(float value) : this(new bool3(value), new bool3(value)) { }
+        public bool3x2(double value) : this(new bool3(value), new bool3(value)) { }
         public bool3x2(bool m00, bool m01, bool m10, bool m11, bool m20, bool m21)
             : this(new bool3(m00, m10, m20), new bool3(m01, m11, m21)) { }
         public static bool3x2 FromRows(bool2 r0, bool2 r1, bool2 r2) =>
@@ -504,7 +524,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public bool3x3(bool3x3 value) : this(value.c0, value.c1, value.c2) { }
         public bool3x3(bool value) : this(new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x3(int value) : this(new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x3(uint value) : this(new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x3(float value) : this(new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x3(double value) : this(new bool3(value), new bool3(value), new bool3(value)) { }
         public bool3x3(bool m00, bool m01, bool m02, bool m10, bool m11, bool m12, bool m20, bool m21, bool m22)
             : this(new bool3(m00, m10, m20), new bool3(m01, m11, m21), new bool3(m02, m12, m22)) { }
         public static bool3x3 FromRows(bool3 r0, bool3 r1, bool3 r2) =>
@@ -632,7 +657,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public bool3x4(bool3x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
         public bool3x4(bool value) : this(new bool3(value), new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x4(int value) : this(new bool3(value), new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x4(uint value) : this(new bool3(value), new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x4(float value) : this(new bool3(value), new bool3(value), new bool3(value), new bool3(value)) { }
+        public bool3x4(double value) : this(new bool3(value), new bool3(value), new bool3(value), new bool3(value)) { }
         public bool3x4(bool m00, bool m01, bool m02, bool m03, bool m10, bool m11, bool m12, bool m13, bool m20, bool m21, bool m22, bool m23)
             : this(new bool3(m00, m10, m20), new bool3(m01, m11, m21), new bool3(m02, m12, m22), new bool3(m03, m13, m23)) { }
         public static bool3x4 FromRows(bool4 r0, bool4 r1, bool4 r2) =>
@@ -770,7 +800,12 @@ namespace DCFApixels.DataMath
             this.c0 = c0;
             this.c1 = c1;
         }
+        public bool4x2(bool4x2 value) : this(value.c0, value.c1) { }
         public bool4x2(bool value) : this(new bool4(value), new bool4(value)) { }
+        public bool4x2(int value) : this(new bool4(value), new bool4(value)) { }
+        public bool4x2(uint value) : this(new bool4(value), new bool4(value)) { }
+        public bool4x2(float value) : this(new bool4(value), new bool4(value)) { }
+        public bool4x2(double value) : this(new bool4(value), new bool4(value)) { }
         public bool4x2(bool m00, bool m01, bool m10, bool m11, bool m20, bool m21, bool m30, bool m31)
             : this(new bool4(m00, m10, m20, m30), new bool4(m01, m11, m21, m31)) { }
         public static bool4x2 FromRows(bool2 r0, bool2 r1, bool2 r2, bool2 r3) =>
@@ -894,7 +929,12 @@ namespace DCFApixels.DataMath
             this.c1 = c1;
             this.c2 = c2;
         }
+        public bool4x3(bool4x3 value) : this(value.c0, value.c1, value.c2) { }
         public bool4x3(bool value) : this(new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x3(int value) : this(new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x3(uint value) : this(new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x3(float value) : this(new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x3(double value) : this(new bool4(value), new bool4(value), new bool4(value)) { }
         public bool4x3(bool m00, bool m01, bool m02, bool m10, bool m11, bool m12, bool m20, bool m21, bool m22, bool m30, bool m31, bool m32)
             : this(new bool4(m00, m10, m20, m30), new bool4(m01, m11, m21, m31), new bool4(m02, m12, m22, m32)) { }
         public static bool4x3 FromRows(bool3 r0, bool3 r1, bool3 r2, bool3 r3) =>
@@ -1033,7 +1073,12 @@ namespace DCFApixels.DataMath
             this.c2 = c2;
             this.c3 = c3;
         }
+        public bool4x4(bool4x4 value) : this(value.c0, value.c1, value.c2, value.c3) { }
         public bool4x4(bool value) : this(new bool4(value), new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x4(int value) : this(new bool4(value), new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x4(uint value) : this(new bool4(value), new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x4(float value) : this(new bool4(value), new bool4(value), new bool4(value), new bool4(value)) { }
+        public bool4x4(double value) : this(new bool4(value), new bool4(value), new bool4(value), new bool4(value)) { }
         public bool4x4(bool m00, bool m01, bool m02, bool m03, bool m10, bool m11, bool m12, bool m13, bool m20, bool m21, bool m22, bool m23, bool m30, bool m31, bool m32, bool m33)
             : this(new bool4(m00, m10, m20, m30), new bool4(m01, m11, m21, m31), new bool4(m02, m12, m22, m32), new bool4(m03, m13, m23, m33)) { }
         public static bool4x4 FromRows(bool4 r0, bool4 r1, bool4 r2, bool4 r3) =>
@@ -1167,6 +1212,10 @@ namespace DCFApixels.DataMath
 
     public static partial class DM
     {
+        public static int Hash(bool2x2 a) => a.GetHashCode();
+        public static uint UHash(bool2x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(bool2x2 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static bool2x2 Transpose(bool2x2 a) => bool2x2.FromRows(a.c0, a.c1);
         public static bool2 Diagonal(bool2x2 a) => a.diagonal;
         public static bool2x2 Diagonal(bool2 v) => new bool2x2 { diagonal = v };
@@ -1176,6 +1225,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool2x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool2x2 a) => Any(a.c0) || Any(a.c1);
 
+        public static int Hash(bool2x3 a) => a.GetHashCode();
+        public static uint UHash(bool2x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(bool2x3 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static bool3x2 Transpose(bool2x3 a) => bool3x2.FromRows(a.c0, a.c1, a.c2);
         public static bool2 Diagonal(bool2x3 a) => a.diagonal;
         public static bool2x3 Select(bool2x3 a, bool2x3 b, bool2x3 mask) =>
@@ -1183,6 +1236,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool2x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool2x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
+        public static int Hash(bool2x4 a) => a.GetHashCode();
+        public static uint UHash(bool2x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint2 HashWide(bool2x4 a) => new uint2(UHash(a.r0), UHash(a.r1));
         public static bool4x2 Transpose(bool2x4 a) => bool4x2.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static bool2 Diagonal(bool2x4 a) => a.diagonal;
         public static bool2x4 Select(bool2x4 a, bool2x4 b, bool2x4 mask) =>
@@ -1190,6 +1247,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool2x4 a) => All(a.c0) && All(a.c1) && All(a.c2) && All(a.c3);
         public static bool Any(bool2x4 a) => Any(a.c0) || Any(a.c1) || Any(a.c2) || Any(a.c3);
 
+        public static int Hash(bool3x2 a) => a.GetHashCode();
+        public static uint UHash(bool3x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(bool3x2 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static bool2x3 Transpose(bool3x2 a) => bool2x3.FromRows(a.c0, a.c1);
         public static bool2 Diagonal(bool3x2 a) => a.diagonal;
         public static bool3x2 Select(bool3x2 a, bool3x2 b, bool3x2 mask) =>
@@ -1197,6 +1258,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool3x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool3x2 a) => Any(a.c0) || Any(a.c1);
 
+        public static int Hash(bool3x3 a) => a.GetHashCode();
+        public static uint UHash(bool3x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(bool3x3 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static bool3x3 Transpose(bool3x3 a) => bool3x3.FromRows(a.c0, a.c1, a.c2);
         public static bool3 Diagonal(bool3x3 a) => a.diagonal;
         public static bool3x3 Diagonal(bool3 v) => new bool3x3 { diagonal = v };
@@ -1206,6 +1271,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool3x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool3x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
+        public static int Hash(bool3x4 a) => a.GetHashCode();
+        public static uint UHash(bool3x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint3 HashWide(bool3x4 a) => new uint3(UHash(a.r0), UHash(a.r1), UHash(a.r2));
         public static bool4x3 Transpose(bool3x4 a) => bool4x3.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static bool3 Diagonal(bool3x4 a) => a.diagonal;
         public static bool3x4 Select(bool3x4 a, bool3x4 b, bool3x4 mask) =>
@@ -1213,6 +1282,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool3x4 a) => All(a.c0) && All(a.c1) && All(a.c2) && All(a.c3);
         public static bool Any(bool3x4 a) => Any(a.c0) || Any(a.c1) || Any(a.c2) || Any(a.c3);
 
+        public static int Hash(bool4x2 a) => a.GetHashCode();
+        public static uint UHash(bool4x2 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(bool4x2 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static bool2x4 Transpose(bool4x2 a) => bool2x4.FromRows(a.c0, a.c1);
         public static bool2 Diagonal(bool4x2 a) => a.diagonal;
         public static bool4x2 Select(bool4x2 a, bool4x2 b, bool4x2 mask) =>
@@ -1220,6 +1293,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool4x2 a) => All(a.c0) && All(a.c1);
         public static bool Any(bool4x2 a) => Any(a.c0) || Any(a.c1);
 
+        public static int Hash(bool4x3 a) => a.GetHashCode();
+        public static uint UHash(bool4x3 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(bool4x3 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static bool3x4 Transpose(bool4x3 a) => bool3x4.FromRows(a.c0, a.c1, a.c2);
         public static bool3 Diagonal(bool4x3 a) => a.diagonal;
         public static bool4x3 Select(bool4x3 a, bool4x3 b, bool4x3 mask) =>
@@ -1227,6 +1304,10 @@ namespace DCFApixels.DataMath
         public static bool All(bool4x3 a) => All(a.c0) && All(a.c1) && All(a.c2);
         public static bool Any(bool4x3 a) => Any(a.c0) || Any(a.c1) || Any(a.c2);
 
+        public static int Hash(bool4x4 a) => a.GetHashCode();
+        public static uint UHash(bool4x4 a) => unchecked((uint)Hash(a));
+        /// <summary>One unsigned vector hash per row, in row order.</summary>
+        public static uint4 HashWide(bool4x4 a) => new uint4(UHash(a.r0), UHash(a.r1), UHash(a.r2), UHash(a.r3));
         public static bool4x4 Transpose(bool4x4 a) => bool4x4.FromRows(a.c0, a.c1, a.c2, a.c3);
         public static bool4 Diagonal(bool4x4 a) => a.diagonal;
         public static bool4x4 Diagonal(bool4 v) => new bool4x4 { diagonal = v };

@@ -139,7 +139,7 @@ public static class MatrixSvdTests
         check(DM.Approximately(rotation, expected) && DM.Determinant(rotation) > 0, "reflection correction");
         var planar = DM.Mul(expected, DM.Diagonal(new double3(0, 2, 3)));
         check(DM.TryExtractRotation(planar, out var recovered) && DM.Approximately(recovered, expected), "rank two");
-        var line = new double3x3(2d);
+        var line = new double3x3(2);
         check(!DM.TryExtractRotation(line, out var failed) && failed.Equals(double3x3.zero), "rank one");
         check(!DM.TryExtractRotation(float3x3.zero, out q) && q.Equals(default(quat)), "zero rotation input");
         var projective = new double4x4(compact);

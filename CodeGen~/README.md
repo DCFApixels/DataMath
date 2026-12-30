@@ -18,7 +18,8 @@ dotnet run --project CodeGen~/DataMath.CodeGen.csproj -- --check
 
 ## Что менять вручную
 
-- [MatrixTypes.cs](../src/Matrices/MatrixTypes.cs) определяет имена, типы столбцов, порядок полей и интерфейс `IMatrix<T>`. Это сериализуемая часть структур.
+- [MatrixTypes.cs](../src/Matrices/MatrixTypes.cs) определяет имена, типы столбцов, порядок полей, интерфейс `IMatrix<T>` и общее форматирование числовых матриц. Сериализуемые поля заданы вручную.
+- Скалярные и копирующие конструкторы генерируются для каждого типа. Переходы между размерностями и преобразования в `quat` заданы в [MatrixTransforms.cs](../src/Matrices/MatrixTransforms.cs) и [MatrixTransforms.Double.cs](../src/Matrices/MatrixTransforms.Double.cs). Проверки перегрузок, форматов и хешей находятся в [MatrixApiTests.cs](../Tests~/MatrixApiTests.cs).
 - [MatrixProducts.cs](../src/Matrices/MatrixProducts.cs) задаёт произведение матрицы на вектор. Умножение двух матриц вызывает эти методы для каждого столбца правого операнда.
 - [MatrixInversion.cs](../src/Matrices/MatrixInversion.cs) и [MatrixTransforms.cs](../src/Matrices/MatrixTransforms.cs) содержат алгоритмы обращения матриц и пространственных преобразований.
 - [MatrixGenerator.cs](MatrixGenerator.cs) создаёт пять файлов с реализациями `partial`. Там находятся конструкторы, доступ к ячейкам, строкам и столбцам, перенос данных через `Span`, операторы, преобразования типов и перегрузки `DM`. Операторы делегируют вычисления существующим векторным типам.
